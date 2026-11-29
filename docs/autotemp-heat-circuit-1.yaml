@@ -361,7 +361,7 @@ mode: single
 max_exceeded: silent
 variables:
   step: 1                # °C per step
-  ceiling: 40            # highest setpoint, except during the oil boost
+  ceiling: 43            # highest setpoint, except during the oil boost; keep it a few °C above target_cold, or the thermo off guard cannot raise on cold days
   floor: 21              # lowest setpoint frost protection goes to
   frost_max_gap: 2.5     # frost lowering only while the inlet stays <= new setpoint + this
   # Oil boost
