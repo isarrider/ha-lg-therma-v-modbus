@@ -42,8 +42,10 @@ description: >
   check is skipped (gap and coil only). A cold coil alone does not throttle: below about 3 °C
   outside it is always below 0 °C while heating. Thermo off
   guard: when the inlet is emergency_gap above the setpoint (the house takes
-  less than the compressor's minimum), raise it by step up to ceiling; lower it
-  again step by step, never below the target, once the inlet keeps 1 K to the
+  less than the compressor's minimum), raise it by step up to ceiling (keep
+  ceiling a few °C above target_cold); after sunset instead stop for today
+  (setpoint to off_setpoint): the house is warm and there is no solar left to
+  use up. Lower it again step by step, never below the target, once the inlet keeps 1 K to the
   next raise; the same follows a falling target. Oil boost: after 55 minutes below low_rpm, set the setpoint to the
   inlet temperature + boost_step (up to boost_ceiling) until the compressor has
   been at or above low_rpm for boost_hold_sec (at most boost_wait_min), then
@@ -243,6 +245,36 @@ actions:
               entity_id: '{{ setpoint_entity }}'
               message: >-
                 oil boost over ({{ 'speed held' if wait.trigger else 'timed out' }}): back to {{ before_boost }} °C
+      # 3a. After sunset: the inlet is close to thermo off, so the house is
+      #     warm, and there is no solar left to use up. Instead of raising
+      #     the setpoint to keep the compressor running (3.), stop for today:
+      #     setpoint to off_setpoint, the unit switches off at once, AutoTemp
+      #     does nothing more, and there is no restart (and no extra start)
+      #     before the stop automation. Uses sun.sun, part of every Home
+      #     Assistant (the default_config).
+      - conditions:
+          - condition: state
+            entity_id: select.lg_therma_v_r290_control_method
+            state: Inlet Water Temp Control
+          - condition: state
+            entity_id: sun.sun
+            state: below_horizon
+          - condition: template
+            value_template: '{{ inlet >= setpoint + emergency_gap }}'
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: '{{ setpoint_entity }}'
+            data:
+              value: '{{ off_setpoint }}'
+          - action: logbook.log
+            data:
+              name: AutoTemp
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                warm after sunset: stop for today, {{ off_setpoint }} °C (inlet
+                {{ inlet }} °C, {{ (inlet - setpoint) | round(1) }} K above,
+                close to thermo off)
       # 3. Thermo off guard: inlet emergency_gap above (also while frosting)
       - conditions:
           - condition: state
@@ -361,7 +393,7 @@ mode: single
 max_exceeded: silent
 variables:
   step: 1                # °C per step
-  ceiling: 40            # highest setpoint, except during the oil boost
+  ceiling: 43            # highest setpoint, except during the oil boost; keep it a few °C above target_cold, or the thermo off guard cannot raise on cold days
   floor: 21              # lowest setpoint frost protection goes to
   frost_max_gap: 2.5     # frost lowering only while the inlet stays <= new setpoint + this
   # Oil boost
