@@ -1,16 +1,18 @@
 # AutoTemp status on a dashboard: what AutoTemp is doing now and what it does
 # next; below it when the compressor and the last defrost ran and for how
-# long, and the outdoor temperature below which ice can form on the coil. Paste it as a card: Edit dashboard → Add card → Manual. The values in
-# the first two lines are AutoTemp's (emergency_gap, frost_coil, frost_gap,
-# frost_release_gap, the target curve) and the weather entity it reads; change
-# them here too if you change them there. The logbook card in
-# docs/automations.md shows what it did and why.
+# long, and the outdoor temperature below which ice can form on the coil (for
+# information only: AutoTemp leaves defrosts to the unit). Paste it as a card:
+# Edit dashboard → Add card → Manual. The values in the first two lines are
+# AutoTemp's (emergency_gap, the target curve); change them here too if you
+# change them there. The frost point for the ice line comes from
+# weather.forecast_home. The logbook card in docs/automations.md shows what
+# AutoTemp did and why.
 type: markdown
 text_only: true
 grid_options:
   rows: auto
 content: >-
-  {% set emergency_gap, frost_coil, frost_gap, frost_release_gap = 3, 0.5, 5, 4 %}
+  {% set emergency_gap = 3 %}
   {% set target_cold, target_warm, outdoor_cold, outdoor_warm = 37, 32, 0, 15 %}
   {% set wt = state_attr('weather.forecast_home', 'temperature') | float(none) %}
   {% set rh = state_attr('weather.forecast_home', 'humidity') | float(none) %}
@@ -36,14 +38,8 @@ content: >-
   waiting for the compressor
   {%- elif is_state('select.lg_therma_v_r290_control_method', 'Outlet Water Temp Control') -%}
   warm-up<br>then inlet control at the target ({{ target }} °C)
-  {%- elif coil is number and outdoor is number and coil < frost_coil and coil < fp
-           and outdoor - coil > frost_release_gap and sp < target -%}
-  frost protection<br>setpoint {{ '%g' | format(sp) }} °C (target {{ target }} °C), inlet {{ inlet }} °C, coil {{ coil }} °C ({{ (outdoor - coil) | round(1) }} K below outdoor, frost point {{ fp | round(1) }} °C) · back up once the gap is below {{ frost_release_gap }} K
-  {%- elif coil is number and outdoor is number and coil < frost_coil and coil < fp
-           and outdoor - coil > frost_release_gap -%}
-  watching ice<br>coil {{ coil }} °C, {{ (outdoor - coil) | round(1) }} K below outdoor (frost point {{ fp | round(1) }} °C): thin ice, setpoint {{ '%g' | format(sp) }} °C kept · throttles above {{ frost_gap }} K for 2 min
   {%- elif sp < target -%}
-  back to the target<br>setpoint {{ '%g' | format(sp) }} °C → {{ target }} °C within 5 min (frost clear)
+  up to the target<br>setpoint {{ '%g' | format(sp) }} °C → {{ target }} °C within 5 min (colder outside)
   {%- else -%}
   {{ 'heating up' if inlet is number and inlet < sp - 1 else 'holding' }}<br>setpoint {{ '%g' | format(sp) }} °C (target {{ target }} °C), inlet {{ inlet }} °C · raises from {{ '%g' | format(sp + emergency_gap) }} °C
   {%- endif %}
