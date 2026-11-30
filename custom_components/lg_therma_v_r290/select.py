@@ -12,13 +12,11 @@ import logging
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     CONTROL_METHOD_FROM_VALUE,
     CONTROL_METHOD_OPTIONS,
-    CONTROL_METHOD_READ_ONLY,
     CONTROL_METHOD_TO_VALUE,
     OPERATION_MODE_FROM_VALUE,
     OPERATION_MODE_OPTIONS,
@@ -36,9 +34,6 @@ class LGSelectDescription(SelectEntityDescription):
     register_address: int
     to_value: dict[str, int]
     from_value: dict[int, str]
-    # Options that can be shown (the unit reports them) but not written,
-    # because their register value is not confirmed for writing yet.
-    read_only: frozenset[str] = frozenset()
 
 
 _SELECTS: tuple[LGSelectDescription, ...] = (
@@ -60,7 +55,6 @@ _SELECTS: tuple[LGSelectDescription, ...] = (
         options=CONTROL_METHOD_OPTIONS,
         to_value=CONTROL_METHOD_TO_VALUE,
         from_value=CONTROL_METHOD_FROM_VALUE,
-        read_only=CONTROL_METHOD_READ_ONLY,
         icon="mdi:tune",
     ),
 )
@@ -109,14 +103,6 @@ class LGSelect(LGEntity, SelectEntity):
         return {"register_value": self._data(self.entity_description.data_key)}
 
     async def async_select_option(self, option: str) -> None:
-        # A read-only option is in the list only so that the select can show
-        # it when the unit reports it (Home Assistant shows "unknown" for a
-        # state that is not an option). Writing it is refused, with a message
-        # in the UI, so nothing unconfirmed reaches the register.
-        if option in self.entity_description.read_only:
-            raise HomeAssistantError(
-                f"'{option}' can only be set on the unit's remote control"
-            )
         value = self.entity_description.to_value.get(option)
         if value is None:
             _LOGGER.warning("Unknown option '%s' for %s", option, self.entity_id)
