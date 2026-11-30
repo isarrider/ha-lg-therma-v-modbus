@@ -23,7 +23,7 @@ can be compared with a calibrated reading.
 - [Heat goes negative during a defrost](#heat-goes-negative-during-a-defrost)
 - [A cold coil is not yet ice](#a-cold-coil-is-not-yet-ice)
 - [The electrical figures run high](#the-electrical-figures-run-high)
-- [Control method 514 is Air + Water](#control-method-514-is-air--water)
+- [Control method 514 is Room Air](#control-method-514-is-room-air)
 - [Heating setpoints below 20 °C are not accepted](#heating-setpoints-below-20-c-are-not-accepted)
 - [Inputs without a sensor send 64887](#inputs-without-a-sensor-send-64887)
 - [Room Air Temperature Circuit 1 is the plant room](#room-air-temperature-circuit-1-is-the-plant-room)
@@ -282,26 +282,35 @@ on, use a separate meter. Details, and what it means for the COP:
 [cop-efficiency.md](cop-efficiency.md). See also the
 [README](../README.md#energy-registers-optional).
 
-## Control method 514 is Air + Water
+## Control method 514 is Room Air
 
 The manual lists 0, 1 and 2 for holding 40002 (*Steuermethode (Kreis 1/2)*:
-outlet water, inlet water, room air). A 9 kW HM091HF UB40 with one circuit,
-no backup heater and the water part on the inlet (*Eintritt*) reports **514**
-(0x0202) while its remote is set to *Luft + Wasser* (Air + Water), and 1
-with *Wasser* (inlet). Up to 2.3.1 the select showed *unknown* then and the
-sensor the number 514.
+outlet water, inlet water, room air). A 9 kW HM091HF UB40 with one circuit
+reads:
 
-Both bytes are 2. Whether they stand for circuit 1 and circuit 2 (as the
-register's name suggests) or the high byte marks the combination is not
-known, nor whether *Luft + Wasser* with the water part on the outlet reads
-the same. So the integration only **shows** it: the select and the sensor
-read *Air + Water Control*, and choosing it in the select is refused with a
-message; set it on the remote. The other three options are written as
-before.
+| Remote | Register | Shown since 2.3.3 |
+|---|---|---|
+| *Wasser*, inlet | 1 | Inlet Water Temp Control |
+| *Luft* (Room Air Control written from Home Assistant as 2) | **514** (0x0202) | Room Air Control |
+| *Luft + Wasser*, water part on the outlet | 0 | Outlet Water Temp Control |
+| *Luft + Wasser*, water part on the inlet | 514 | Room Air Control |
+
+**514 is room air:** after Room Air Control was written as 2, the unit read
+back 0x0202, both bytes 2 (probably circuit 1 and circuit 2, as the register's
+name suggests), and its remote showed *Luft*. Up to 2.3.1 the select showed
+*unknown* then and the sensor the number. 2.3.2 showed 514 as a read-only
+*Air + Water Control*, from the first report (with *Luft + Wasser* on the
+inlet); that was wrong for room air, and 2.3.3 shows *Room Air Control*.
+
+**Air + Water has no value of its own** in this register: on the outlet it
+reads like outlet water, on the inlet like room air. The register cannot tell
+it apart, so the integration has no option for it; set it on the remote.
+Writing the three options is unchanged (0, 1, 2).
 
 AutoTemp ([automations.md](automations.md)) acts only on *Inlet Water Temp
-Control* (and switches from *Outlet* after the warm-up), so with *Air + Water*
-it does nothing.
+Control* (and switches from *Outlet* after the warm-up), so with room air it
+does nothing. With *Luft + Wasser* on the outlet it would see *Outlet* and
+switch to inlet after the warm-up: do not use it with Air + Water.
 
 ## Heating setpoints below 20 °C are not accepted
 
