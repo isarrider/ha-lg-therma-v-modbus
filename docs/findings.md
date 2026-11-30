@@ -166,7 +166,7 @@ about 4 K. That rule is **being tested** on this unit from 23 November 2026,
 with the humidity from the weather entity (see [cop-efficiency.md](cop-efficiency.md#what-is-being-tested-now));
 the 5 K and 4 K are first estimates from two defrosts and will be checked
 against the defrost counter (*Defrosts*, *Defrost Energy*, 2.3.0) over the
-coming cold days.
+coming cold days (results: [the test week](#the-test-week-defrosts-come-with-the-weather)).
 
 **First two days with the new rule:**
 
@@ -182,6 +182,36 @@ within 25 minutes); one that the air still gets through levels off. The 4–5 K
 band is where that shows, which is why AutoTemp waits for more than 5 K for
 2 minutes. The status line calls that band *watching ice* and only says
 *frost protection* once AutoTemp has actually lowered the setpoint.
+
+### The test week: defrosts come with the weather
+
+24–29 November 2026, at about −2 to +3 °C outside (0–1 °C on most afternoons), with the rule above and the compressor at 1,860–1,920 rpm most of the day. Defrosts recognised by the negative heat (*Thermal Power (calculated)* below −1 kW with the compressor on); the speed spikes to 3,000–3,600 rpm of early November were oil returns, with the heat positive throughout.
+
+| Outside while running | Days | Defrosts per day |
+|---|---|---|
+| 4.4–12.7 °C | 3–21 Nov (about 1,200–1,500 rpm) | 0 |
+| 3.2 °C | 23 Nov (1,690 rpm) | 0 |
+| 3.6 °C | 22 Nov (1,440–1,500 rpm) | 2 |
+| 1.3–2.4 °C | 24, 25 Nov | 1 |
+| 0–1.1 °C | 26–29 Nov | 2–4 |
+
+- **Each defrost** lasted 2–5 minutes and took 0.3–1.1 kWh of heat back out of the water (median about 0.8 kWh), plus a compressor stop and restart; three a day cost about 5 % of the day's heat.
+- **The first one of the day** came 33–34 minutes after the start on 24, 25, 26 and 29 November (09:06–09:07 each time), 60–67 minutes after it on 27 and 28 November, with the gap at only 3.7–4.6 K, i.e. without the ice signature. It looks like a defrost the unit makes on its own schedule after the first start in the cold, not one the ice forced. 🟡
+- **The later ones** came 2–5 hours apart. Before 7 of the 8 the gap passed 5 K (for 2 minutes) **2–28 minutes earlier, typically 8**, and rose to 5.3–7.4 K; the evaporating temperature fell 2–3 K at constant speed over the same minutes. Ice grows slowly at first and blocks the fins quickly at the end. In 1,277 steady minutes with the coil below 0 °C, a fall of the evaporating temperature by 2 K or more within 30 minutes appeared in 3 % of them, and every one of those within 30 minutes before a defrost: a reliable sign, but just as late as the gap.
+- **The frost protection acted 8 times and never prevented a defrost:** each time one followed within 3–20 minutes of its last step. **Lowering the setpoint did not slow the compressor at all.** On 26 November at 15:52 it went from 36 to 35 °C with the inlet at 36.5 °C, on 28 November at 13:01 from 39 to 34 °C with the inlet at 35.7 °C; there it stopped, because `frost_max_gap` keeps it within 2.5 K of the inlet. With the inlet 1–2 K above the setpoint the unit kept running at 1,920 rpm and 1,980–2,040 rpm for 20 minutes, until the defrost, as on 23 November (with Inlet Water Temp Control the unit only throttles near thermo off). It costs little, but in this form it cannot act.
+- **The max compressor modulation acts within seconds** ([cop-efficiency.md](cop-efficiency.md#first-day-max-modulation-4045--without-the-morning-ramp)), so a frost action that lowers the modulation instead of the setpoint would slow the compressor. Whether that avoids a defrost at 0 °C is doubtful (next point) and untested; between about 2 and 4 °C it might.
+- **Slower would not have avoided them.** The gap at the coil grows only a little with speed (steady, coil below 0 °C):
+
+  | Speed | Minutes | Outdoor − coil (median) |
+  |---|---|---|
+  | 1,600 rpm | 12 | 2.8 K |
+  | 1,700 rpm | 5 | 3.2 K |
+  | 1,800 rpm | 38 | 3.4 K |
+  | 1,900 rpm | 1,184 | 3.7 K |
+  | 2,100 rpm | 38 | 3.3 K |
+
+  At 0 °C outside the coil is at −3 to −4 °C at any of these speeds, below 0 °C either way, and 22 November had two defrosts at 1,440–1,500 rpm and 3.6 °C. A threshold that moves with the speed (normal gap + 1.5 K) would shift the trigger from 5.0 to about 5.2 K at 1,900 rpm: no practical difference. Below about 2 °C, defrosts are the price of heating, not of speed.
+- **Open:** whether the rule keeps the coil free between about 2 and 4 °C in humid air (as it seemed on 23 November in dry air). That needs the humidity next to each defrost; the Home Assistant history export does not include the weather entity's attributes, so a separate humidity sensor (or a template sensor copying the attribute) is needed to record it.
 
 ## The electrical figures run high
 
