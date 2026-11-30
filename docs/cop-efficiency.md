@@ -542,7 +542,8 @@ The new AutoTemp is the example in [automations.md](automations.md).
 
 - One unit, one house, radiators, 27 days in November at about −2 to 14 °C outside; the faster days (23–29 November) were all colder than the slower ones, so the whole-day comparison rests on the share of Carnot.
 - The absolute COP level rests on the flow sensor (±13 %); the comparisons between speeds do not.
-- The electricity calibration covers the running compressor at about 1,100–2,250 W of the unit's figure (99 % of the running minutes; at 1,950–2,230 W also checked at seven evening stops, 23–29 November), the night pulses at about 300 W and the idle standby from the October and November nights; outside that, it is an extrapolation. The energy counter (input 38) is assumed to be off by the same factor as the power register.
+- Every heat figure comes from the flow sensor. On 30 November it read about a quarter too high for hours, which made 60 % look far better than it was ([findings.md](findings.md#the-flow-rate-can-read-high)); days like that are checked against the compressor physics before they count.
+- The electricity calibration covers the running compressor at about 1,100–2,250 W of the unit's figure (99 % of the running minutes; at 1,950–2,230 W also checked at seven evening stops, 23–29 November, and at about 2,750 W by the step from 60 to 42 % on 30 November), the night pulses at about 300 W and the idle standby from the October and November nights; outside that, it is an extrapolation. The energy counter (input 38) is assumed to be off by the same factor as the power register.
 - The radiator penalty is an estimate with standard radiator physics, not a measurement in this house.
 - Above 1,750 rpm about 2,400 steady minutes, almost all at 0–3 °C outside.
 - Defrosts: no humidity data next to them (see above).
