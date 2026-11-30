@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .test_config_flow import DOMAIN, RTU
@@ -289,34 +287,27 @@ async def test_an_existing_after_evaporator_entity_stays_enabled(hass, unit) -> 
     assert state is not None
 
 
-async def test_air_and_water_control_is_shown_read_only(hass, unit) -> None:
-    """514 (0x0202) is "Luft + Wasser" on the remote: shown, never written."""
+async def test_room_air_read_back_as_514(hass, unit) -> None:
+    """Room Air Control is written as 2 and read back as 514 (0x0202)."""
     unit.values = {("holding", 1): 514}
     await _set_up(hass)
     select = hass.states.get("select.lg_therma_v_r290_control_method")
-    assert select.state == "Air + Water Control"
+    assert select.state == "Room Air Control"
     assert select.attributes["register_value"] == 514
+    assert select.attributes["options"] == [
+        "Outlet Water Temp Control",
+        "Inlet Water Temp Control",
+        "Room Air Control",
+    ]
     sensor = hass.states.get("sensor.lg_therma_v_r290_control_method")
-    assert sensor.state == "Air + Water Control"
-    with pytest.raises(HomeAssistantError, match="remote control"):
-        await hass.services.async_call(
-            "select",
-            "select_option",
-            {
-                "entity_id": "select.lg_therma_v_r290_control_method",
-                "option": "Air + Water Control",
-            },
-            blocking=True,
-        )
-    assert not [w for w in unit.writes if w[:2] == ("holding", 1)]
-    # The other options are still written as before
+    assert sensor.state == "Room Air Control"
     await hass.services.async_call(
         "select",
         "select_option",
         {
             "entity_id": "select.lg_therma_v_r290_control_method",
-            "option": "Inlet Water Temp Control",
+            "option": "Room Air Control",
         },
         blocking=True,
     )
-    assert ("holding", 1, 1) in unit.writes
+    assert ("holding", 1, 2) in unit.writes
