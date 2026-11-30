@@ -26,6 +26,7 @@ at 1,400 rpm. The unit is the one in [findings.md](findings.md).
 - [Whole days](#whole-days)
 - [Solar: how much more the heat pump could take](#solar-how-much-more-the-heat-pump-could-take)
 - [First day: max modulation 40–45 % without the morning ramp](#first-day-max-modulation-4045--without-the-morning-ramp)
+- [Test week: 24–29 November](#test-week-2429-november)
 - [What is being tested now](#what-is-being-tested-now)
 - [How to repeat this on your own unit](#how-to-repeat-this-on-your-own-unit)
 - [Limits](#limits)
@@ -34,18 +35,20 @@ at 1,400 rpm. The unit is the one in [findings.md](findings.md).
 
 | Finding | Result | Confidence |
 |---|---|---|
-| Electrical Power (input 34–45) against the house meter | over a day about **1.4 ×** the real energy (real ≈ **0.71** × unit at November's speeds, **0.74** on a day at about 1,700 rpm); while running real ≈ 0.94 × unit − 355 W; at night, idle, about **13 W** instead of the 49 W reported | 🟢 31 starts and stops, 121 three-phase steps at 1-second resolution, October against November nights |
+| Electrical Power (input 34–45) against the house meter | over a day about **1.4 ×** the real energy (real ≈ **0.71** × unit at November's speeds, **0.74** on a day at about 1,700 rpm, **0.75** at 1,800–2,000 rpm); while running real ≈ 0.94 × unit − 355 W; at night, idle, about **13 W** instead of the 49 W reported | 🟢 31 starts and stops, 121 three-phase steps at 1-second resolution, October against November nights |
 | Real COP at 40 K lift, 1,400 rpm | about **3.4** (the unit's own figures say 2.5) | 🟡 the flow sensor allows ±13 % |
 | Real COP at 40 K lift, 1,700 rpm | about **4.0** (unit: 3.05) | 🟡 same |
-| Real COP at 40 K lift, 1,750–2,000 rpm | about **4.05–4.1**: the curve levels off | 🟡 about 280 minutes, most from 23 November |
+| Real COP at 40 K lift, 1,750–2,000 rpm | about **4.05–4.1**: the curve levels off; 2,100 rpm no better | 🟢 confirmed on 2,335 new steady minutes of the [test week](#steady-running-lands-on-the-curve), within 0–2 % |
 | Gain from 1,400 to 1,700 rpm at the same lift | about **+0.5 COP** | 🟢 210 matched minutes, 95 % of them better |
 | Cost of each kelvin of lift | about **−0.115 COP** (about 3 %) | 🟢 fitted over 5,700 minutes |
 | Net gain at the same water temperature (target AutoTemp) | about **+0.4 COP** at 1,700–1,800 rpm against 1,400 rpm (+0.2 against 1,000 rpm), slightly less at 2,000 rpm (the evaporator gets colder) | 🟡 lift fit over all steady minutes |
 | Net gain if the radiators need warmer water for the extra heat | about **0** at 1,700 rpm against 1,400 rpm, **negative** above; against 1,000 rpm every step faster costs | 🟡 radiator part estimated, not measured |
-| Max modulation → speed (23 Nov, inlet below the setpoint) | 41 % → **1,800 rpm**, 42 % → 1,860 rpm, 45 % → 1,980 rpm | 🟢 read directly |
+| Max modulation → speed (inlet below the setpoint) | 41 % → **1,800 rpm** at 3–6 °C, 1,860 rpm at −1 to 3 °C, 1,920 rpm below −1 °C; 42 % one step (60 rpm) more; 45 % 1,980–2,100 rpm | 🟢 read directly, 23–29 Nov |
 | Real COP at 40 K lift, 41 % against 45 % | about **4.1** for both: above about 1,800 rpm the curve still rises, but only by about 1 % per 100 rpm | 🟡 one day, 44–112 minutes per setting |
-| Whole days | **no gain visible yet** | 🔴 20 days, faster days were also colder |
-| Unused solar (export) | November about **0.5 kWh/day**, late October about **2.8 kWh/day**; 93–97 % of it while the heat pump was already running | 🟢 house meter, 3–21 Nov and 24–31 Oct |
+| 41 % against 42 %, whole warm-ups | the same: real COP 3.65 against 3.70, 10.2 against 10.3 kWh in 2 hours; **41 % stays** | 🟡 4 against 2 mornings at about 0 °C |
+| Whole days | share of Carnot **0.456 → 0.494** (+8 %): about **+0.2 COP** on days with 0–1 defrost, **+0.0–0.1** on days with 2–4 defrosts | 🟡 7 days of the [test week](#whole-days-1), all colder than before |
+| Defrosts | none on 3–21 and 23 Nov (3.2–12.7 °C), 2 on 22 Nov (3.6 °C, 1,450–1,500 rpm); **1 a day** at 1.3–2.4 °C, **2–4 a day** at 0–1 °C, each 0.3–1.1 kWh of heat; the frost protection did not prevent one | 🟢 16 defrosts, 22–29 Nov ([findings](findings.md#the-test-week-defrosts-come-with-the-weather)) |
+| Unused solar (export) | November about **0.5 kWh/day**, late October about **2.8 kWh/day**; 93–97 % of it while the heat pump was already running; 24–29 Nov 0.24 kWh in all | 🟢 house meter, 3–21 Nov, 24–29 Nov and 24–31 Oct |
 | Export a faster heat pump could have taken (24–31 Oct) | a third at 45 % modulation, **two thirds at 55–60 %** | 🟡 minute by minute, the heat pump's power from hourly averages |
 
 ## The data
@@ -318,6 +321,8 @@ The real COP of each day (heat ÷ calibrated electricity), corrected to 7.5 °C 
 
 The faster days came out slightly *worse* on average, not better (fitted with the outdoor temperature, about −0.06 per 100 rpm). That does not contradict the minutes: on this unit the speed is set by demand, so the faster days were the colder ones, with more defrosting and warmer water, and a simple outdoor correction removes only part of that. Twenty days cannot separate it. Whether the gain per minute survives a whole day has to be tested on purpose.
 
+**Tested in the [test week](#whole-days-1):** with the share of Carnot, which takes the lift out, the gain shows on every day: 0.48–0.51 against 0.456 on these 20 days, about +0.2 COP on days with few defrosts.
+
 ## Solar: how much more the heat pump could take
 
 The house has a solar system on the same meter, so a negative meter reading is solar going to the grid. Its own production is not recorded (the inverter no longer reports), so only the surplus is seen, which is the part that matters here: the solar the house does not use.
@@ -376,16 +381,143 @@ The unit changes speed in steps of 60 rpm, and the percentages do not map linear
 
 The unit's own counter said 10.4 kWh for the same time. With the energy factor 0.71 that gives about 7.4 kWh and a COP of about 4.0, higher than the 3.76 of the power formula: at about 2.1 kW (unit) the real share is about 0.76, not the 0.71 of the slower November running. Checked the next morning against the house meter: the formula holds at 2.1 kW within 2 %, and the whole day came to 0.74 ([Faster running](#faster-running-the-factor-rises)).
 
+## Test week: 24–29 November
+
+Six days with the target AutoTemp, the 08:30 start and the 17:30 stop, plus the first day (23 November) for comparison. Max compressor modulation **41 %** on odd days and **42 %** on even days, set by the stop automation the evening before (28 November: 45 % by hand from 11:50); target 37 °C at 0 °C outside (40 °C from 29 November). Outside it was colder than on any day of 3–22 November: about **0–2.5 °C while the compressor ran**, against 3.6 °C on the coldest day before.
+
+The data: the Home Assistant history at full resolution (every change, 20–30 November) and the house meter per second (24–29 November). Every figure below uses the same method as above: real electricity 0.94 × unit − 355 W while running, 13 W idle, 0.62 × unit for the preheating pulses; heat as reported by the unit; lift from the two pressures.
+
+### Whole days
+
+| Day | Setting | Outside while running | Average speed | Hours | Lift | Heat | Real electricity | Real COP | Share of Carnot | Defrosts |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3–21 Nov (19 days, mean) | old AutoTemp | 4.4–12.7 °C | 1,384 rpm | 7.8 | 37.0 K | 38.6 kWh | 10.0 kWh | 3.90 | **0.456** (±0.014) | 0 |
+| 23 Nov | 45 → 41 % | 3.2 °C | 1,688 rpm | 9.0 | 45.7 K | 48.6 kWh | 14.0 kWh | 3.46 | 0.498 | 0 |
+| 24 Nov | 41 % | 2.4 °C | 1,736 rpm | 7.8 | 44.6 K | 43.2 kWh | 12.3 kWh | 3.52 | 0.497 | 1 |
+| 25 Nov | 41 % | 1.3 °C | 1,789 rpm | 8.7 | 46.6 K | 48.2 kWh | 14.1 kWh | 3.43 | 0.505 | 1 |
+| 26 Nov | 42 % | 0.4 °C | 1,943 rpm | 8.9 | 46.6 K | 48.4 kWh | 14.9 kWh | 3.26 | 0.482 | 4 |
+| 27 Nov | 41 % | 1.1 °C | 1,905 rpm | 8.9 | 45.6 K | 49.7 kWh | 14.6 kWh | 3.40 | 0.492 | 3 |
+| 28 Nov | 42 %, 45 % from 11:50 | 0.3 °C | 2,010 rpm | 9.5 | 47.5 K | 54.2 kWh | 16.4 kWh | 3.31 | 0.498 | 2 |
+| 29 Nov | 41 %, target 40 °C | 0.0 °C | 1,913 rpm | 9.0 | 45.5 K | 48.0 kWh | 14.3 kWh | 3.35 | 0.486 | 3 |
+
+*Share of Carnot* is the day's real COP divided by the ideal COP at its median lift and condensing temperature, so days with different weather can be compared. *Lift* is the median while running.
+
+- **The whole-day gain is visible now.** The share of Carnot rose from 0.456 (±0.014) on the 19 slower days to **0.48–0.51**, mean 0.494 (+8 %). Only one slower day came close: 19 November at 0.502, also the fastest of them (1,528 rpm). 🟡 only seven days, all cold.
+- **In COP:** the same day at 1,400 rpm, with the slower days' share and a lift 1.2–2.6 K lower (the evaporator is warmer at lower speed, +4.2 K per 1,000 rpm), would have given 3.2–3.3. So about **+0.2 COP on the days with 0–1 defrost** (23–25 Nov) and **+0.0–0.1 on the days with 2–4 defrosts** (26–29 Nov). The fit of the slower days over the outdoor temperature (COP = 3.03 + 0.106 × outside) predicts 3.0–3.4 for the test days; they came out 0.1–0.3 higher, but that fit has no day below 3.6 °C. 🟡
+- **The real COP itself is lower (3.3–3.5)** because the lift is 45–47 K: at 0 °C outside the refrigerant evaporates at −2 to −5 °C, and the radiators needed 32–34 °C at the inlet. That is the weather, not the speed.
+- **Defrosts eat the gain.** Each one took 0.3–1.1 kWh of heat back out of the water (median about 0.8 kWh) and costs a compressor stop and restart; three a day are about 5 % of the day's heat, the same as the drop in the share of Carnot on those days.
+
+### Steady running lands on the curve
+
+<img src="images/cop-test-week.svg" alt="Line chart of real COP at 40 K lift over compressor speed from 1,000 to 2,100 rpm. The line from 3 to 23 November is flat at 3.48 up to 1,400 rpm, rises to 4.03 at 1,700 rpm and to 4.12 at 2,000 rpm. Dots from 24 to 29 November with bars for the middle half: 3.67 at 1,400, 3.78 at 1,500, 3.77 at 1,600, 3.94 at 1,700, 4.06 at 1,800, 4.03 at 1,900, 4.04 at 2,000 and 4.03 at 2,100 rpm.">
+
+2,335 steady minutes of the test week, with the same filter as above (compressor on ≥ 20 minutes, speed within ±30 rpm over 10 minutes, no defrost and 15 minutes after it), against the share of Carnot per speed from 3–23 November:
+
+| Speed | Minutes | Share of Carnot, test week | 3–23 Nov | COP at 40 K, test week |
+|---|---|---|---|---|
+| 1,600 rpm | 91 | 0.481 | 0.484 | 3.77 |
+| 1,700 rpm | 94 | 0.504 | 0.515 | 3.94 |
+| 1,800 rpm | 182 | 0.518 | 0.518 | 4.06 |
+| 1,900 rpm | 1,681 | 0.514 | 0.522 | 4.03 |
+| 2,000 rpm | 131 | 0.516 | 0.526 | 4.04 |
+| 2,100 rpm | 110 | 0.515 | – | 4.03 |
+
+**The curve holds on data it was not fitted on**, at 1,600–2,000 rpm within 0.01 (0–2 %), and above 1,800 rpm it is flat: 2,100 rpm is no better than 1,800 rpm. (1,400–1,500 rpm came out 0.47–0.48, above the curve, but only 38 minutes, mostly right after defrosts.) 🟢
+
+By setting: 41 % 0.513 (1,631 minutes, 1,860 rpm), 42 % 0.511 (490 minutes, 1,920 rpm), 45 % 0.514 (213 minutes, 2,100 rpm). **No difference in efficiency between 41, 42 and 45 %**; the only difference is the heat per hour and the lift that comes with it.
+
+### 41 % against 42 %: the warm-ups
+
+The first 2 hours after the morning start, real COP with the defrost's heat taken off:
+
+| Day | Setting | Outside | Speed | Heat in 2 h | Real COP | |
+|---|---|---|---|---|---|---|
+| 24 Nov | 41 % | 0.2 °C | 1,860 rpm | 10.9 kWh | 3.78 | |
+| 25 Nov | 41 % | −0.7 °C | 1,860 rpm | 10.4 kWh | 3.68 | |
+| 27 Nov | 41 % | 0.6 °C | 1,860 rpm | 9.8 kWh | 3.59 | |
+| 29 Nov | 41 % | −0.4 °C | 1,860 rpm | 9.7 kWh | 3.56 | |
+| 26 Nov | 42 % | −0.1 °C | 1,920 rpm | 10.5 kWh | 3.69 | |
+| 28 Nov | 42 % | −0.8 °C | 1,920 rpm | 10.1 kWh | 3.70 | 🟡 started by hand at 07:58, setpoint changed by hand |
+| **Mean** | **41 %** | −0.1 °C | | **10.2 kWh** | **3.65** | |
+| **Mean** | **42 %** | −0.5 °C | | **10.3 kWh** | **3.70** | |
+
+**The same within the noise:** 60 rpm apart, 0.05 COP and 0.1 kWh apart, with the four 41 % days spread over 0.2. Every one of these warm-ups had a defrost in it. **41 % stays**; the A/B can stop. 🟡
+
+### Max modulation → speed
+
+While the inlet was at least 2 K below the setpoint (the unit at its cap), median speed:
+
+| Outside | 41 % | 42 % | 45 % |
+|---|---|---|---|
+| below −1 °C | 1,920 rpm | 1,980 rpm | – |
+| −1 to +1 °C | 1,860 rpm | 1,920 rpm | 2,100 rpm (0–1 °C) |
+| 1–2 °C | 1,860 rpm | – | 2,040 rpm |
+| 2–3 °C | 1,860 rpm | – | 1,980 rpm |
+| 3–6 °C | 1,800 rpm | – | 1,980 rpm |
+
+One step of 60 rpm faster for every few kelvin colder, as on the first two days. 🟢
+
+### At the cap all day
+
+On 26–29 November (0–1 °C) the compressor ran at the cap in **92–99 % of the running minutes**, whether the target was 37 °C (26, 27 Nov) or 40 °C (29 Nov). The inlet averaged 32–34 °C and was within 1 K of the setpoint only 2–48 % of the time; at a target of 40 °C, never. In this weather the house takes all the heat 41 % gives, so a **higher target changes nothing** at 0 °C: the speed is already at its cap, and the target only matters on milder or sunny days, when the water reaches it.
+
+- **No stops during the day** other than the defrosts, **no restarts after 17:30** on any day, no oil-return runs (on 3–21 November the unit made up to 3 a day at 3,000–3,600 rpm while running slowly; at 1,800–2,000 rpm none).
+- **Overshoot only on the sunny day:** on 24 November the inlet reached 39.6 °C at a setpoint of 37 °C in the afternoon, the compressor throttled to 1,200 rpm, and the heat pump was switched off at 16:17. That is the case the stop after sunset handles ([automations.md](automations.md)). On the other days the inlet peaked at 38.7–39.6 °C, below the 43 °C ceiling.
+
+### Energy factor at higher speed
+
+| Day | Average speed | Real ÷ unit, whole day | Running only |
+|---|---|---|---|
+| 24 Nov | 1,736 rpm | 0.74 | 0.76 |
+| 25 Nov | 1,789 rpm | 0.75 | 0.77 |
+| 26 Nov | 1,943 rpm | 0.75 | 0.77 |
+| 27 Nov | 1,905 rpm | 0.75 | 0.77 |
+| 28 Nov | 2,010 rpm | 0.76 | 0.78 |
+| 29 Nov | 1,913 rpm | 0.75 | 0.77 |
+
+**At 1,800–2,000 rpm the factor is 0.75** (0.74 on 23 November at 1,690 rpm, 0.71 at November's slower speeds). The power formula checked against the house meter at the six evening stops (all three phases, the meter's step plus the 13 W idle):
+
+| Stop | Speed | Formula | House meter | Difference |
+|---|---|---|---|---|
+| 24 Nov 16:18 | 1,560 rpm | 1,477 W | 1,503 W | +2 % |
+| 25 Nov 17:17 | 1,740 rpm | 1,680 W | 1,605 W | −4 % |
+| 26 Nov 17:31 | 1,680 rpm | 1,595 W | 1,509 W | −5 % |
+| 27 Nov 17:31 | 1,860 rpm | 1,672 W | ~1,670 W | ~0 % (a 2.3 kW house load switched off on L1 at the same time; L1 estimated from the other two phases) |
+| 28 Nov 17:30 | 1,860 rpm | 1,739 W | 1,874 W | +8 % |
+| 29 Nov 17:30 | 1,860 rpm | 1,604 W | 1,699 W | +6 % (a house load switched on L1 a minute before; phases read one by one) |
+
+Median about +1 %, spread ±8 %: **the formula holds at 1,560–1,860 rpm.** 🟢
+
+### Solar
+
+24 November 0.22 kWh export (57 minutes, 56 of them with the heat pump running), 25 November 0.02 kWh, 26–29 November none. In winter there is nothing left for the heat pump to take ([Solar](#solar-how-much-more-the-heat-pump-could-take)).
+
+### Defrosts
+
+16 in the eight days 22–29 November, none on 3–21 November or on 23 November (the speed spikes to 3,000–3,600 rpm of early November were oil returns: the heat stayed positive and the coil did not warm). Details and what AutoTemp's frost protection did: [findings.md](findings.md#the-test-week-defrosts-come-with-the-weather).
+
+| Outside while running | Days | Defrosts per day |
+|---|---|---|
+| 4.4–12.7 °C | 3–21 Nov | 0 |
+| 3.2 °C | 23 Nov (1,690 rpm) | 0 |
+| 3.6 °C | 22 Nov (1,440–1,500 rpm) | 2 |
+| 1.3–2.4 °C | 24, 25 Nov | 1 (only the morning one) |
+| 0–1.1 °C | 26–29 Nov | 2–4 |
+
 ## What is being tested now
 
-From 23 November 2026, on the 12 kW unit:
+The test week (24–29 November 2026, [results](#test-week-2429-november)) settled the main points on the 12 kW unit:
 
-- **Max compressor modulation 41 %** (1,800–1,920 rpm, depending on the conditions) instead of 40 %. The test started at 45 %, which turned out to give 1,980 rpm with no better COP than 41 % ([first day](#first-day-max-modulation-4045--without-the-morning-ramp)); 41 % since 23 November 11:13. **A/B against 42 %:** from 24 November the stop automation (now at 17:30) sets 42 % before an even day and 41 % before an odd day, so the warm-ups of both can be compared on days with similar weather; 42 % looked 0.1 better for 4 minutes on the first day, within the noise. The cap only matters while the water heats up: once it is at the setpoint, the unit throttles itself below either cap.
-- **A simpler AutoTemp:** once the compressor has run 1 minute, inlet control and the setpoint straight to the target (37 °C at 0 °C outside, 32 °C at 15 °C, linear in between; 38 / 33 °C on the first day, which made the house almost too warm), so the unit heats at the cap until the water gets there and then holds it on its own. No cold start, no following, no morning ramp. Kept, but changed: **frost protection** that only reacts to ice: the coil below 0.5 °C, below the frost point of the air (temperature and humidity from the weather entity) and more than 5 K colder than the air for 2 minutes → straight to just below the inlet so the unit throttles at once, then 1 °C every 2 minutes; straight back to the target once the gap is below 4 K or the coil is above 0.5 °C or the frost point ([why](findings.md#a-cold-coil-is-not-yet-ice)). Not step by step: the max compressor modulation caps the speed anyway, full speed only adds about 0.6 K to the gap between air and coil (2.9 K median at the lowest speeds, 3.5 K at the highest), and new ice is caught within 2 minutes. The first version stepped up 1 °C every 5 minutes; after the switch on 23 November that took 70 minutes from 22 to 36 °C in dry air, with the unit idling near its minimum because the setpoint was just at the inlet. Also kept: a **thermo off guard** (inlet 3 K above the setpoint → +1 °C up to 40 °C, back down to the target once the water has cooled), and the **oil boost**.
-- It also warms the house earlier in the day, which is wanted, and costs some heat.
-- **The status line** (template sensor and dashboard card) tells *watching ice* from *frost protection*: with the coil below 0.5 °C and the frost point and the gap above 4 K it shows *frost protection* only once AutoTemp has actually lowered the setpoint below the target, and *watching ice* while thin ice forms but the gap has not stayed above 5 K for 2 minutes. The first version said *frost protection* for both, which on 24 November looked like throttling that never happened.
+- **Max compressor modulation 41 %** stays (1,800–1,920 rpm, depending on the conditions). 42 % and 45 % run at the same efficiency, give a little more heat per hour and a colder evaporator. The 41/42 % A/B in the stop automation can go back to a fixed 41 %.
+- **The target AutoTemp** stays: one start in the morning, heating at the cap until the water reaches the target, no stops during the day, no restarts in the evening. At 0–1 °C outside the compressor ran at the cap all day; a higher target (40 instead of 37 °C) changed nothing there. Since 29 November it also stops for the day once the water is warm after sunset ([automations.md](automations.md)).
+- **The whole-day gain** is about +0.2 COP at the same lift on days with few defrosts (+8 % share of Carnot).
 
-After a week or two, the same exports (Home Assistant history within 10 days, the house meter from VictoriaMetrics) decide: real kWh of electricity per day, real COP per day, compressor starts and defrosts per day (2.3.0 counts them), each against days with similar outdoor temperatures from 3–22 November. The new AutoTemp is already the example in [automations.md](automations.md) (marked as in testing); if it does not hold up, that is where it gets changed.
+Still open:
+
+- **Frost protection.** It acted 8 times in the week and each time a defrost followed: lowering the setpoint 1–2 K below the inlet did not slow the compressor at all, and at 0–1 °C outside the coil is at −3 to −5 °C at any speed this unit runs at. A version that lowers the max compressor modulation instead would act within seconds; whether that saves defrosts between about 2 and 4 °C is untested ([findings.md](findings.md#the-test-week-defrosts-come-with-the-weather)). To judge it, the humidity next to each defrost is needed; the Home Assistant history export does not include the weather entity's attributes.
+- **Milder and sunny days**, where the water reaches the target and the unit throttles itself: how much of the gain is left at 1,200–1,500 rpm in the afternoon.
+
+The new AutoTemp is the example in [automations.md](automations.md).
 
 ## How to repeat this on your own unit
 
@@ -406,9 +538,10 @@ After a week or two, the same exports (Home Assistant history within 10 days, th
 
 ## Limits
 
-- One unit, one house, radiators, 21 days in November at about 0–14 °C outside.
+- One unit, one house, radiators, 27 days in November at about −2 to 14 °C outside; the faster days (23–29 November) were all colder than the slower ones, so the whole-day comparison rests on the share of Carnot.
 - The absolute COP level rests on the flow sensor (±13 %); the comparisons between speeds do not.
-- The electricity calibration covers the running compressor at about 1,100–2,100 W of the unit's figure (99 % of the running minutes; at 2,105 W also checked at one stop on 23 November), the night pulses at about 300 W and the idle standby from the October and November nights; outside that, it is an extrapolation. The energy counter (input 38) is assumed to be off by the same factor as the power register.
+- The electricity calibration covers the running compressor at about 1,100–2,250 W of the unit's figure (99 % of the running minutes; at 1,950–2,230 W also checked at seven evening stops, 23–29 November), the night pulses at about 300 W and the idle standby from the October and November nights; outside that, it is an extrapolation. The energy counter (input 38) is assumed to be off by the same factor as the power register.
 - The radiator penalty is an estimate with standard radiator physics, not a measurement in this house.
-- Above 1,750 rpm only about 280 steady minutes so far, almost all from 23 November.
+- Above 1,750 rpm about 2,400 steady minutes, almost all at 0–3 °C outside.
+- Defrosts: no humidity data next to them (see above).
 - Solar: only the surplus is seen (no production data); October's heat pump power is from hourly averages, so the absorbed export is an estimate; November and October are short windows, spring is not yet covered.
