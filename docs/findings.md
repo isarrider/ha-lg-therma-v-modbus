@@ -19,7 +19,7 @@ can be compared with a calibrated reading.
 - [The pressures are gauge pressures](#the-pressures-are-gauge-pressures)
 - [Suction is a separate sensor](#suction-is-a-separate-sensor)
 - [The flow rate reads 5.0 L/min with the pump stopped](#the-flow-rate-reads-50-lmin-with-the-pump-stopped)
-- [The flow rate can read high](#the-flow-rate-can-read-high)
+- [60 % on 30 November: an hour that looked too good](#60--on-30-november-an-hour-that-looked-too-good)
 - [Heat goes negative during a defrost](#heat-goes-negative-during-a-defrost)
 - [A cold coil is not yet ice](#a-cold-coil-is-not-yet-ice)
 - [The electrical figures run high](#the-electrical-figures-run-high)
@@ -121,54 +121,55 @@ register at 5.0, the integration reports 0 (2.2.1); otherwise calculated
 thermal power, COP and thermal energy would count heat that is not there. The
 register value stays visible as the attribute `register_value`.
 
-## The flow rate can read high
+<a id="the-flow-rate-can-read-high"></a>
 
-On 30 November 2026 the 12 kW unit's heat reading rose by about a quarter
-around 12:45 and stayed there, although the compressor cannot deliver that
-much heat. The electricity did not rise with it, so the COP looked far better
-than it was: 4.2–4.6 at 60 % max compressor modulation (about 2,400 rpm), 0.6–0.7
-of the ideal (Carnot) COP, against 0.50–0.52 on every day before.
+## 60 % on 30 November: an hour that looked too good
 
-**How it was checked.** From the two pressures and the speed, the compressor
-can only move so much propane: heat ≈ k × speed × the heat one cubic metre of
-suction gas carries from the evaporating to the condensing temperature
-(CoolProp; 5 K superheat, 2 K subcooling, isentropic efficiency 0.7), and the
-electricity likewise with the compression work. k was fitted on the steady
-minutes of 24–29 November, where both fit within ±5 %. The electricity was
-also checked with the house meter: when the modulation went from 60 to 42 %
-at 13:45, the meter fell by about 410 W, evenly on all three phases; the
-physics gives about 450 W.
+On 30 November 2026 the 12 kW unit ran at 55–60 % max compressor modulation
+(about 2,400 rpm) from 12:08 to 13:45, then at 42 % again. The heat reading
+went up with the speed, and so did the flow:
 
-| Time | Modulation | Speed | Flow | Heat measured | Heat from the physics | Measured ÷ physics | Real COP measured | Real COP from the physics |
-|---|---|---|---|---|---|---|---|---|
-| 10:30–12:00 | 42 % | 1,860 rpm | 12–13 L/min | 5.5–6.5 kW | 5.5–6.3 kW | 0.99–1.09 | 3.3–4.1 | 3.4–4.2 |
-| 12:10–12:40 | 55–60 % | 2,340–2,400 rpm | 16–34 L/min | 7.8–8.6 kW | 7.5–8.3 kW | 0.94–1.10 | 4.0–4.5 | 3.5–4.2 |
-| 12:50–13:30 | 60 % | 2,340–2,460 rpm | 18–21 L/min | 9.2–10.4 kW | 7.4–8.0 kW | **1.15–1.31** | 4.2–4.6 | **3.2–3.4** |
-| 13:50–14:06 | 42 % | 1,800–1,860 rpm | **16 L/min** | 7.6–8.0 kW | 6.0–6.2 kW | **1.22–1.34** | 3.8–4.1 | **3.3–3.4** |
+| Time | Modulation | Speed | Flow | Condensing | Heat | Share of Carnot | Heat measured ÷ compressor physics |
+|---|---|---|---|---|---|---|---|
+| 10:00–11:30 | 42 % | 1,860 rpm | 13 L/min | 38–42 °C | 6.3 kW | 0.52–0.55 | 1.00–1.08 |
+| 12:00 (after a defrost) | 55 % | 2,400 rpm | 19 L/min | 40 °C | 7.9 kW | 0.58 | 0.98 |
+| 12:30–13:30 | 60 % | 2,370–2,430 rpm | 20–23 L/min | 45–48 °C | 8.7–9.7 kW | **0.60–0.65** | 1.12–1.30 |
+| 14:00–17:00 | 42 % | 1,800–1,860 rpm | 14–15 L/min | 47–49 °C | 6.9–7.4 kW | 0.54–0.56 | 1.16–1.20 |
 
-The last row gives it away: back at 1,800–1,860 rpm the flow read 16 L/min
-instead of the 11–13 L/min of every day of the week before at this speed,
-while the pump held the usual 7 K between outlet and inlet. With the water
-10 K warmer than in the morning the compressor delivers a little *less* heat
-at the same speed, not a third more. Every heat figure is flow × 7 K here, so
-a flow reading that is too high goes one to one into *Thermal Power* (both),
-both COPs and the thermal energy counters.
+*Share of Carnot* is the real COP (real electricity, 0.94 × unit − 355 W)
+divided by the ideal COP at the measured condensing and evaporating
+temperatures; on the curve in [cop-efficiency.md](cop-efficiency.md#steady-running-lands-on-the-curve)
+it is 0.52 at 1,800–2,100 rpm. *Compressor physics*: heat ≈ k × speed × the
+heat one cubic metre of suction gas carries (CoolProp; 5 K superheat, 2 K
+subcooling, isentropic efficiency 0.7), k fitted on the steady minutes of
+24–29 November, where it fits within ±5 %.
 
-**At 60 % the unit really gave** about 7.5–8 kW at a real COP of about 3.3
-with 48 K of lift: 0.50 of the ideal COP, on the curve in
-[cop-efficiency.md](cop-efficiency.md#steady-running-lands-on-the-curve).
-Above 1,800 rpm the efficiency stays flat.
+- **The flow follows the heat.** The pump holds the outlet a fixed 7 K above
+  the inlet, so when the compressor delivers more heat the pump moves more
+  water. A higher flow on its own is not a sensor error, and the flow at a
+  given speed rises with the water temperature (13 L/min at a 33 °C inlet,
+  14–15 L/min at 41–43 °C).
+- **The electricity is right.** When the modulation went from 60 to 42 % at
+  13:45, the house meter fell by about 410 W, evenly on all three phases; the
+  compressor physics gives about 450 W.
+- **The afternoon at 42 % is plausible:** 0.54–0.56 of the ideal COP, 5–8 %
+  above the curve, within the flow sensor's ±13 %. The physics check says
+  16–20 % more heat than expected, but it was fitted at condensing
+  temperatures of 34–46 °C and is extrapolated at 47–49 °C, so it does not
+  decide this alone.
+- **The hour at 60 % is not confirmed:** 0.60–0.65 is far above anything
+  measured on this unit, including 2,100 rpm in the test week (0.515). It came
+  right after a defrost, with a clean coil and the water warming by 7 K in
+  1.5 hours. It does not show that 60 % is more efficient.
+- **Water pressure:** 0.85 bar cold at the 08:30 start (1.3 bar warm),
+  low enough for air in the circuit. Topping up to about 1.5 bar cold is
+  worth doing either way.
 
-**A likely cause (not proven):** air in the circuit. The water pressure was
-0.85 bar at the 08:30 start (1.3 bar warm at 14:00), and gas bubbles make a
-vortex flow sensor like the SIKA VVX20 read high. Topping up to about 1.5 bar
-cold and bleeding is the first thing to try.
-
-**How to spot it on your own unit:** the pump holds the outlet a fixed few
-kelvin above the inlet (7 K here), so at a given speed and similar
-temperatures the flow should read the same from day to day. A flow that jumps
-and stays up with the same gap, or a real COP above about 0.55 of the ideal
-COP, means the heat reading is off, not that the heat pump got better.
+**How to test it properly:** a whole day at 60 % would ice the coil all the
+time at 0–2 °C outside (more defrosts, each taking heat back out of the
+water), so that comparison only works on days above about 4 °C, or with 60 %
+only for the same warm hours (say 11:00–15:00) on several days against 41 %
+on similar days, with the real electricity from the house meter.
 
 ## Heat goes negative during a defrost
 
