@@ -202,31 +202,19 @@ async def test_the_status_card(hass, freezer) -> None:
         "AutoTemp: heating up<br>setpoint 35 °C (target 35 °C), inlet 30.2 °C · raises from 38 °C"
     )
 
-    # Coil below 0.5 °C and the frost point, 6.4 K below the air: thin ice,
-    # nothing throttled yet (the setpoint is still at the target)
+    # A cold, icing coil changes nothing: defrosts are left to the unit
     hass.states.async_set(
         "sensor.lg_therma_v_r290_temperature_before_evaporator", "-0.4"
     )
     assert _card(hass).endswith(
-        "AutoTemp: watching ice<br>coil -0.4 °C, 6.4 K below outdoor "
-        "(frost point 1.9 °C): thin ice, setpoint 35 °C kept · throttles above 5 K for 2 min"
+        "AutoTemp: heating up<br>setpoint 35 °C (target 35 °C), inlet 30.2 °C · raises from 38 °C"
     )
-    # AutoTemp has lowered the setpoint: frost protection
-    hass.states.async_set(SETPOINT, "30")
+    # Colder outside: the target rose above the setpoint (0 °C -> 37 °C)
+    hass.states.async_set("sensor.lg_therma_v_r290_outdoor_temperature", "0.0")
     assert _card(hass).endswith(
-        "AutoTemp: frost protection<br>setpoint 30 °C (target 35 °C), inlet 30.2 °C, "
-        "coil -0.4 °C (6.4 K below outdoor, frost point 1.9 °C) · back up once the gap is below 4 K"
+        "AutoTemp: up to the target<br>setpoint 35 °C → 37 °C within 5 min (colder outside)"
     )
-    # Dry air: the coil is above the frost point, no ice -> back to the target
-    hass.states.async_set(
-        "weather.forecast_home", "sunny", {"temperature": 2.5, "humidity": 55}
-    )
-    assert _card(hass).endswith(
-        "AutoTemp: back to the target<br>setpoint 30 °C → 35 °C within 5 min (frost clear)"
-    )
-    # Without weather data the frost point check is skipped
-    hass.states.async_remove("weather.forecast_home")
-    assert "AutoTemp: frost protection<br>" in _card(hass)
+    hass.states.async_set("sensor.lg_therma_v_r290_outdoor_temperature", "6.0")
 
     hass.states.async_set(
         "select.lg_therma_v_r290_control_method", "Outlet Water Temp Control"
@@ -281,13 +269,10 @@ async def test_the_timeline_template(hass, freezer) -> None:
     hass.states.async_set(
         "sensor.lg_therma_v_r290_temperature_before_evaporator", "-0.4"
     )
-    assert _timeline(hass) == "watching ice"
-    hass.states.async_set(SETPOINT, "30")
-    assert _timeline(hass) == "frost protection"
-    hass.states.async_set(
-        "weather.forecast_home", "sunny", {"temperature": 2.5, "humidity": 55}
-    )
-    assert _timeline(hass) == "back to the target"  # dry air: no ice
+    assert _timeline(hass) == "heating up"  # a cold coil changes nothing
+    hass.states.async_set("sensor.lg_therma_v_r290_outdoor_temperature", "0.0")
+    assert _timeline(hass) == "up to the target"  # target 37 °C
+    hass.states.async_set("sensor.lg_therma_v_r290_outdoor_temperature", "6.0")
     hass.states.async_set(
         "select.lg_therma_v_r290_control_method", "Outlet Water Temp Control"
     )
