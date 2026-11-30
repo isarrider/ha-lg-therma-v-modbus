@@ -55,7 +55,7 @@ Replaces a hand-crafted YAML Modbus configuration with native HA entities: senso
 - **Switches** — heating/cooling, DHW, silent mode, emergency stop; optional power limit
 - **Buttons** — start DHW disinfection (momentary trigger coil); optional start emergency operation
 - **Number inputs** — flow temperature setpoints (circuit 1, circuit 2), DHW target temperature, heating curve shift values (circuit 1, circuit 2); optional max compressor modulation (40–100 %) and max electrical power (0.1–25.0 kW)
-- **Select inputs** — operation mode (Heating / Cooling / Auto), control method (outlet temp / inlet temp / room air)
+- **Select inputs** — operation mode (Heating / Cooling / Auto), control method (outlet temp / inlet temp / room air; *Air + Water* is shown when set on the remote, but cannot be set from Home Assistant)
 - Supports **Modbus TCP**, **Modbus TCP-RTU**, and **Modbus RTU** (serial)
 - Configurable poll interval (default 10 s), reconfigurable without restart
 - Shares one Modbus connection with every other integration on the same gateway
@@ -505,7 +505,7 @@ Switch on **Power limit** in the integration's options. The manual documents the
 | Entity | Options | Holding register |
 |---|---|---|
 | `select.lg_therma_v_r290_operation_mode` | Heating / Cooling / Auto | 0 |
-| `select.lg_therma_v_r290_control_method` | Outlet / Inlet Water Temp Control / Room Air Control | 1 |
+| `select.lg_therma_v_r290_control_method` | Outlet / Inlet Water Temp Control / Room Air Control (Air + Water Control: shown, not written) | 1 |
 
 *Room Air Control* regulates on *Room Air Temperature Circuit 1*. Without a wired remote that is the temperature where the indoor unit is installed, not that of a living room (see [*Notes*](#notes)).
 

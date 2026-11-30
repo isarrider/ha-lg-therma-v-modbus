@@ -23,6 +23,7 @@ can be compared with a calibrated reading.
 - [Heat goes negative during a defrost](#heat-goes-negative-during-a-defrost)
 - [A cold coil is not yet ice](#a-cold-coil-is-not-yet-ice)
 - [The electrical figures run high](#the-electrical-figures-run-high)
+- [Control method 514 is Air + Water](#control-method-514-is-air--water)
 - [Heating setpoints below 20 °C are not accepted](#heating-setpoints-below-20-c-are-not-accepted)
 - [Inputs without a sensor send 64887](#inputs-without-a-sensor-send-64887)
 - [Room Air Temperature Circuit 1 is the plant room](#room-air-temperature-circuit-1-is-the-plant-room)
@@ -280,6 +281,27 @@ the unit, about 180 W by the meter). Over whole days the real energy is
 on, use a separate meter. Details, and what it means for the COP:
 [cop-efficiency.md](cop-efficiency.md). See also the
 [README](../README.md#energy-registers-optional).
+
+## Control method 514 is Air + Water
+
+The manual lists 0, 1 and 2 for holding 40002 (*Steuermethode (Kreis 1/2)*:
+outlet water, inlet water, room air). A 9 kW HM091HF UB40 with one circuit,
+no backup heater and the water part on the inlet (*Eintritt*) reports **514**
+(0x0202) while its remote is set to *Luft + Wasser* (Air + Water), and 1
+with *Wasser* (inlet). Up to 2.3.1 the select showed *unknown* then and the
+sensor the number 514.
+
+Both bytes are 2. Whether they stand for circuit 1 and circuit 2 (as the
+register's name suggests) or the high byte marks the combination is not
+known, nor whether *Luft + Wasser* with the water part on the outlet reads
+the same. So the integration only **shows** it: the select and the sensor
+read *Air + Water Control*, and choosing it in the select is refused with a
+message; set it on the remote. The other three options are written as
+before.
+
+AutoTemp ([automations.md](automations.md)) acts only on *Inlet Water Temp
+Control* (and switches from *Outlet* after the warm-up), so with *Air + Water*
+it does nothing.
 
 ## Heating setpoints below 20 °C are not accepted
 
