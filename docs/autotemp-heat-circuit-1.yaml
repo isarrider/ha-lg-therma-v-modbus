@@ -1,72 +1,57 @@
 # AutoTemp_Heat_Circuit_1: once the compressor runs, inlet control and the
 # circuit 1 setpoint straight to a target from the outdoor temperature, so the
 # unit heats at the max compressor modulation until the water is there and then
-# holds it on its own. Throttles only for real ice on the coil, not for a cold
-# coil. Explained in docs/automations.md; why in docs/cop-efficiency.md and
-# docs/findings.md ("A cold coil is not yet ice"). Paste it in Settings →
-# Automations & scenes → Create automation → ⋮ → Edit in YAML.
+# holds it on its own. Defrosts are left to the unit: frost protection was
+# removed after the test week of 24-29 November 2026, when lowering the
+# setpoint did not slow the compressor and every defrost came anyway
+# (docs/findings.md, "The test week: defrosts come with the weather").
+# Explained in docs/automations.md; why in docs/cop-efficiency.md. Paste it in
+# Settings → Automations & scenes → Create automation → ⋮ → Edit in YAML.
 #
 # Written for a 12 kW unit with the thermo on/off hysteresis for heating water
 # ("Th On/Off Variable, Heating Water" in the installer menu of the remote) at
-# ±4 °C: emergency_gap (3) and frost_max_gap (2.5) keep a margin to it; with a
-# smaller hysteresis, lower them.
-#
-# Frost protection reads temperature and humidity from weather_entity
-# (weather.forecast_home is the default of the Met.no integration); without
-# them it works on the coil and the gap alone.
+# ±4 °C: emergency_gap (3) keeps a margin of 1 °C to it; with a smaller
+# hysteresis, lower it.
 #
 # Every change of the setpoint is explained in one logbook line next to it
-# ("AutoTemp back up to 37 °C (target 37 °C, coil -1.4 °C, 3.9 K below
-# outdoor)"); a logbook card for the setpoint shows them (docs/automations.md,
+# ("AutoTemp raised to 38 °C: inlet 40.1 °C, 3.1 K above, close to thermo
+# off"); a logbook card for the setpoint shows them (docs/automations.md,
 # "On the dashboard").
 alias: AutoTemp_Heat_Circuit_1
 description: >
-  Until 17:00, while the compressor runs, not within 5 minutes after a defrost,
-  and only while the setpoint is above off_setpoint (setting the slider to
-  off_setpoint or lower, by hand or by the stop automation, means off: AutoTemp
-  then does nothing). Target: once the compressor has run 1 minute (the warm-up
-  of the start automation on outlet control), switch to inlet control and set
-  the circuit 1 setpoint to the target right away (target_cold at outdoor_cold,
-  target_warm at outdoor_warm, linear in between), so the unit heats at the max
-  compressor modulation until the water gets there and then holds it on its
-  own. Frost protection: when the coil is icing up, i.e. it is below
-  frost_coil, below the frost point of the air (from the temperature and
-  humidity of the weather entity: dry air does not ice even with the coil
-  below 0 °C) and more than frost_gap colder than the outdoor air (normal while
-  running is 3-4 K; ice on the fins blocks the air and pushes the gap up), set
-  the setpoint just below the inlet so the unit throttles at once, then lower
-  it every 2 minutes, keeping a safe gap to thermo off; straight back to the
-  target once the gap is below frost_release_gap or the coil above frost_coil
-  or the frost point (the max compressor modulation caps the speed, and the
-  frost check catches new ice within 2 minutes). Without humidity data the frost point
-  check is skipped (gap and coil only). A cold coil alone does not throttle: below about 3 °C
-  outside it is always below 0 °C while heating. Thermo off
-  guard: when the inlet is emergency_gap above the setpoint (the house takes
-  less than the compressor's minimum), raise it by step up to ceiling (keep
-  ceiling a few °C above target_cold); after sunset instead stop for today
-  (setpoint to off_setpoint): the house is warm and there is no solar left to
-  use up. Lower it again step by step, never below the target, once the inlet keeps 1 K to the
-  next raise; the same follows a falling target. Oil boost: after 55 minutes below low_rpm, set the setpoint to the
-  inlet temperature + boost_step (up to boost_ceiling) until the compressor has
-  been at or above low_rpm for boost_hold_sec (at most boost_wait_min), then
-  back to the setpoint from before the boost. Re-checks every 5 minutes. The
-  unit's lowest heating setpoint is 20 °C (with the backup heater off), hence
-  off_setpoint 20.
+  Until 17:00, while the compressor runs, not within 5 minutes after a
+  defrost, and only while the setpoint is above off_setpoint (setting the
+  slider to off_setpoint or lower, by hand or by the stop automation, means
+  off: AutoTemp then does nothing). Target: once the compressor has run 1
+  minute (the warm-up of the start automation on outlet control), switch to
+  inlet control and set the circuit 1 setpoint to the target right away
+  (target_cold at outdoor_cold, target_warm at outdoor_warm, linear in
+  between), so the unit heats at the max compressor modulation until the water
+  gets there and then holds it on its own; when the target rises (colder
+  outside), the setpoint follows it up. Defrosts are left to the unit: during
+  a defrost and 5 minutes after it AutoTemp does nothing. Thermo off guard:
+  when the inlet is emergency_gap above the setpoint (the house takes less
+  than the compressor's minimum), raise it by step up to ceiling (keep ceiling
+  a few °C above target_cold); after sunset instead stop for today (setpoint
+  to off_setpoint): the house is warm and there is no solar left to use up.
+  Lower it again step by step, never below the target, once the inlet keeps 1
+  K to the next raise; the same follows a falling target. Oil boost: after 55
+  minutes below low_rpm, set the setpoint to the inlet temperature +
+  boost_step (up to boost_ceiling) until the compressor has been at or above
+  low_rpm for boost_hold_sec (at most boost_wait_min), then back to the
+  setpoint from before the boost. Re-checks every 5 minutes. The unit's lowest
+  heating setpoint is 20 °C (with the backup heater off), hence off_setpoint
+  20.
 trigger_variables:
   # Entities
   inlet_entity: sensor.lg_therma_v_r290_inlet_temperature
   setpoint_entity: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
-  evap_entity: sensor.lg_therma_v_r290_temperature_before_evaporator
   outdoor_entity: sensor.lg_therma_v_r290_outdoor_temperature
-  weather_entity: weather.forecast_home   # temperature and humidity for the frost point
   speed_entity: sensor.lg_therma_v_r290_compressor_speed
   # Thresholds (used by the triggers and the conditions)
   emergency_gap: 3   # raise when inlet >= setpoint + emergency_gap: close to
                      # thermo off (setpoint + 4 with a ±4 °C hysteresis)
   down_gap: 1        # check the way down at once when inlet <= setpoint - down_gap for 5 minutes (else every 5 minutes)
-  frost_coil: 0.5        # ice can only form while the coil is below this (°C)
-  frost_gap: 5           # icing: outdoor - coil above this (K); normal 3-4 K
-  frost_release_gap: 4   # back up once outdoor - coil is below this (K)
   low_rpm: 1500      # oil boost after 55 minutes below this compressor speed
   off_setpoint: 20   # setpoint at or below this = off, AutoTemp does nothing
 triggers:
@@ -84,32 +69,6 @@ triggers:
       - down_gap }}
     for:
       minutes: 5
-  - trigger: template
-    id: frost
-    value_template: |
-      {%- set wt = state_attr(weather_entity, 'temperature') | float(none) -%}
-      {%- set rh = state_attr(weather_entity, 'humidity') | float(none) -%}
-      {%- if wt is number and rh is number and rh > 0 -%}
-        {%- set g = log(rh / 100) + 22.46 * wt / (272.62 + wt) -%}
-        {%- set fp = 272.62 * g / (22.46 - g) -%}
-      {%- else -%}{%- set fp = 99 -%}{%- endif -%}
-      {% set c = states(evap_entity) | float(99) %}
-      {{ c < frost_coil and c < fp and states(outdoor_entity) | float(-99) - c > frost_gap }}
-    for:
-      minutes: 2
-  - trigger: template
-    id: frost_end
-    value_template: |
-      {%- set wt = state_attr(weather_entity, 'temperature') | float(none) -%}
-      {%- set rh = state_attr(weather_entity, 'humidity') | float(none) -%}
-      {%- if wt is number and rh is number and rh > 0 -%}
-        {%- set g = log(rh / 100) + 22.46 * wt / (272.62 + wt) -%}
-        {%- set fp = 272.62 * g / (22.46 - g) -%}
-      {%- else -%}{%- set fp = 99 -%}{%- endif -%}
-      {% set c = states(evap_entity) | float(-99) %}
-      {{ c >= frost_coil or c >= fp or states(outdoor_entity) | float(99) - c < frost_release_gap }}
-    for:
-      minutes: 5
   # Oil boost: compressor running below low_rpm without a break for 55 minutes
   - trigger: template
     id: oil_boost
@@ -118,11 +77,6 @@ triggers:
          states(speed_entity) | float(9999) < low_rpm }}
     for:
       minutes: 55
-  - trigger: state
-    id: setpoint_2min
-    entity_id: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
-    for:
-      minutes: 2
   - trigger: state
     id: setpoint_5min
     entity_id: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
@@ -134,12 +88,6 @@ triggers:
     to: 'on'
     for:
       minutes: 1
-  - trigger: state
-    id: defrost_end
-    entity_id: binary_sensor.lg_therma_v_r290_defrost
-    to: 'off'
-    for:
-      minutes: 5
   # Re-check every 5 minutes: follows the target with the outdoor temperature,
   # and catches up after enabling the automation or a restart
   - trigger: time_pattern
@@ -164,8 +112,7 @@ conditions:
 actions:
   - choose:
       # 1. Kick-in: outlet control (the start automation's warm-up), compressor
-      #    on 1 minute -> inlet control first, then the target (lower while
-      #    frosting; frost protection takes it from there)
+      #    on 1 minute -> inlet control first, then the target
       - conditions:
           - condition: state
             entity_id: select.lg_therma_v_r290_control_method
@@ -201,7 +148,7 @@ actions:
             entity_id: select.lg_therma_v_r290_control_method
             state: Inlet Water Temp Control
           - condition: template
-            value_template: '{{ not frosting and setpoint < boost_ceiling }}'
+            value_template: '{{ setpoint < boost_ceiling }}'
         sequence:
           - variables:
               before_boost: '{{ setpoint | int }}'
@@ -275,7 +222,7 @@ actions:
                 warm after sunset: stop for today, {{ off_setpoint }} °C (inlet
                 {{ inlet }} °C, {{ (inlet - setpoint) | round(1) }} K above,
                 close to thermo off)
-      # 3. Thermo off guard: inlet emergency_gap above (also while frosting)
+      # 3. Thermo off guard: inlet emergency_gap above
       - conditions:
           - condition: state
             entity_id: select.lg_therma_v_r290_control_method
@@ -296,50 +243,18 @@ actions:
               entity_id: '{{ setpoint_entity }}'
               message: >-
                 raised to {{ raised }} °C: inlet {{ inlet }} °C, {{ (inlet - setpoint) | round(1) }} K above, close to thermo off
-      # 4. Frost protection: first straight to just below the inlet (the unit
-      #    throttles at once, also while heating up far below the target), then
-      #    1 °C every 2 minutes, never more than frost_max_gap below the inlet
+      # 4. Up to the target when it rose because it got colder outside (the
+      #    way down is 5.). The max compressor modulation caps the speed.
       - conditions:
           - condition: state
             entity_id: select.lg_therma_v_r290_control_method
             state: Inlet Water Temp Control
           - condition: trigger
             id:
-              - frost
-              - setpoint_2min
-          - condition: template
-            value_template: |
-              {{ frosting and setpoint > floor and
-                 inlet <= frost_sp + frost_max_gap }}
-        sequence:
-          - action: number.set_value
-            target:
-              entity_id: '{{ setpoint_entity }}'
-            data:
-              value: '{{ frost_sp }}'
-          - action: logbook.log
-            data:
-              name: AutoTemp
-              entity_id: '{{ setpoint_entity }}'
-              message: >-
-                frost protection: lowered to {{ frost_sp }} °C (coil {{ evap }} °C, {{ (outdoor - evap) | round(1) }} K below outdoor {{ outdoor }} °C, frost point {{ frost_point }} °C)
-      # 5. Straight back to the target while not frosting (after frost
-      #    protection, or when the target rose because it got colder outside).
-      #    The max compressor modulation caps the speed; full speed only adds
-      #    about 0.6 K to the outdoor-coil gap, and new ice is caught by the
-      #    frost check within 2 minutes.
-      - conditions:
-          - condition: state
-            entity_id: select.lg_therma_v_r290_control_method
-            state: Inlet Water Temp Control
-          - condition: trigger
-            id:
-              - frost_end
               - setpoint_5min
-              - defrost_end
               - periodic
           - condition: template
-            value_template: '{{ frost_clear and setpoint < target }}'
+            value_template: '{{ setpoint < target }}'
         sequence:
           - variables:
               back_up: '{{ target | int }}'
@@ -353,8 +268,8 @@ actions:
               name: AutoTemp
               entity_id: '{{ setpoint_entity }}'
               message: >-
-                back up to {{ back_up }} °C (target {{ target }} °C, coil {{ evap }} °C, {{ (outdoor - evap) | round(1) if outdoor is number and evap is number else '–' }} K below outdoor)
-      # 6. Down towards the target, one step at a time, whenever the setpoint
+                up to the target, {{ back_up }} °C (outdoor {{ outdoor }} °C, inlet {{ inlet }} °C)
+      # 5. Down towards the target, one step at a time, whenever the setpoint
       #    is above it: after the thermo off guard raised it, or because the
       #    target fell (milder outside), also while heating up or holding with
       #    the inlet at the setpoint. Only when the lower setpoint keeps at
@@ -394,8 +309,6 @@ max_exceeded: silent
 variables:
   step: 1                # °C per step
   ceiling: 43            # highest setpoint, except during the oil boost; keep it a few °C above target_cold, or the thermo off guard cannot raise on cold days
-  floor: 21              # lowest setpoint frost protection goes to
-  frost_max_gap: 2.5     # frost lowering only while the inlet stays <= new setpoint + this
   # Oil boost
   boost_step: 3          # the boost sets the setpoint to inlet + boost_step
   boost_ceiling: 45      # boost limit, independent of ceiling
@@ -409,29 +322,7 @@ variables:
   outdoor_warm: 15
   inlet: '{{ states(inlet_entity) | float(none) }}'
   setpoint: '{{ states(setpoint_entity) | float(none) }}'
-  evap: '{{ states(evap_entity) | float(none) }}'
   outdoor: '{{ states(outdoor_entity) | float(none) }}'
-  # Icing: coil below frost_coil and more than frost_gap colder than the air.
-  # Clear: gap below frost_release_gap or coil above frost_coil. In between
-  # (4-5 K) neither, so the setpoint stays where it is.
-  # Frost point of the air (Magnus over ice) from the weather entity's
-  # temperature and relative humidity; 99 (no check) without data.
-  frost_point: >
-    {%- set wt = state_attr(weather_entity, 'temperature') | float(none) -%}
-    {%- set rh = state_attr(weather_entity, 'humidity') | float(none) -%}
-    {%- if wt is number and rh is number and rh > 0 -%}
-      {%- set g = log(rh / 100) + 22.46 * wt / (272.62 + wt) -%}
-      {{ (272.62 * g / (22.46 - g)) | round(1) }}
-    {%- else -%}99{%- endif -%}
-  frosting: >
-    {{ evap is number and outdoor is number and evap < frost_coil
-       and evap < frost_point and outdoor - evap > frost_gap }}
-  frost_clear: >
-    {{ evap is not number or outdoor is not number or evap >= frost_coil
-       or evap >= frost_point or outdoor - evap < frost_release_gap }}
-  frost_sp: >
-    {{ [ [ setpoint | float(0) - step, inlet | float(0) | round(0, 'floor') ] | min,
-         floor ] | max | int }}
   target: |
     {% if outdoor is number %}
       {% set f = (outdoor - outdoor_cold) / (outdoor_warm - outdoor_cold) %}
