@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .test_config_flow import DOMAIN, RTU
@@ -285,3 +287,36 @@ async def test_an_existing_after_evaporator_entity_stays_enabled(hass, unit) -> 
     await hass.async_block_till_done()
     state = hass.states.get("sensor.lg_therma_v_r290_temperature_after_evaporator")
     assert state is not None
+
+
+async def test_air_and_water_control_is_shown_read_only(hass, unit) -> None:
+    """514 (0x0202) is "Luft + Wasser" on the remote: shown, never written."""
+    unit.values = {("holding", 1): 514}
+    await _set_up(hass)
+    select = hass.states.get("select.lg_therma_v_r290_control_method")
+    assert select.state == "Air + Water Control"
+    assert select.attributes["register_value"] == 514
+    sensor = hass.states.get("sensor.lg_therma_v_r290_control_method")
+    assert sensor.state == "Air + Water Control"
+    with pytest.raises(HomeAssistantError, match="remote control"):
+        await hass.services.async_call(
+            "select",
+            "select_option",
+            {
+                "entity_id": "select.lg_therma_v_r290_control_method",
+                "option": "Air + Water Control",
+            },
+            blocking=True,
+        )
+    assert not [w for w in unit.writes if w[:2] == ("holding", 1)]
+    # The other options are still written as before
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {
+            "entity_id": "select.lg_therma_v_r290_control_method",
+            "option": "Inlet Water Temp Control",
+        },
+        blocking=True,
+    )
+    assert ("holding", 1, 1) in unit.writes

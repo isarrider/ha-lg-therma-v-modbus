@@ -44,12 +44,21 @@ OPERATION_MODE_FROM_VALUE = {0: "Cooling", 4: "Heating", 3: "Auto"}
 # 1: Kühlung / 2: Heizung". A value outside the table shows as the number.
 ODU_OPERATION_CYCLE_LABELS = {0: "Standby/Off", 1: "Cooling", 2: "Heating"}
 
-# Control method register values
+# Control method register values (holding 40002, "Steuermethode (Kreis 1/2)").
+# The manual lists 0, 1 and 2. A 9 kW HM091HF UB40 (one circuit, water part
+# on the inlet) reports 514 = 0x0202 while its remote is set to
+# "Luft + Wasser" (Air + Water): both bytes 2. What each byte means is not
+# confirmed yet (circuit 1 and 2, or a flag), so 514 is only shown, never
+# written: CONTROL_METHOD_READ_ONLY keeps the select from sending it.
+CONTROL_METHOD_AIR_WATER = "Air + Water Control"
 CONTROL_METHOD_OPTIONS = [
     "Outlet Water Temp Control",
     "Inlet Water Temp Control",
     "Room Air Control",
+    CONTROL_METHOD_AIR_WATER,
 ]
+# Options the select shows but refuses to write (set them on the remote).
+CONTROL_METHOD_READ_ONLY = frozenset({CONTROL_METHOD_AIR_WATER})
 CONTROL_METHOD_TO_VALUE = {
     "Outlet Water Temp Control": 0,
     "Inlet Water Temp Control": 1,
@@ -59,6 +68,7 @@ CONTROL_METHOD_FROM_VALUE = {
     0: "Outlet Water Temp Control",
     1: "Inlet Water Temp Control",
     2: "Room Air Control",
+    514: CONTROL_METHOD_AIR_WATER,  # 0x0202, read only (see above)
 }
 
 # Energy state (holding reg 9) read-only label map
