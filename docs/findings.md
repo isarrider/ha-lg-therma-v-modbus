@@ -162,8 +162,8 @@ frost protection](automations.md#the-earlier-version)) lowered the setpoint from
 −0.6 °C in dry air. A rule that only reacts to ice needs three conditions:
 coil below about 0.5 °C, coil below the frost point of the air, and the coil
 more than about 5 K colder than the air; it releases once the gap is below
-about 4 K. That rule is **being tested** on this unit from 23 November 2026,
-with the humidity from the weather entity (see [cop-efficiency.md](cop-efficiency.md#what-is-being-tested-now));
+about 4 K. That rule was **tested** on this unit from 23 to 30 November 2026,
+with the humidity from the weather entity, and then removed (see [the test week](#the-test-week-defrosts-come-with-the-weather));
 the 5 K and 4 K are first estimates from two defrosts and will be checked
 against the defrost counter (*Defrosts*, *Defrost Energy*, 2.3.0) over the
 coming cold days (results: [the test week](#the-test-week-defrosts-come-with-the-weather)).
@@ -179,9 +179,10 @@ The old rule (coil below 1 °C) would have throttled all day on both. The thin
 ice on 24 November stopped growing by itself: a layer that blocks the fins
 keeps widening the gap, as before the defrost on 22 November (5.7–7.2 K
 within 25 minutes); one that the air still gets through levels off. The 4–5 K
-band is where that shows, which is why AutoTemp waits for more than 5 K for
-2 minutes. The status line calls that band *watching ice* and only says
-*frost protection* once AutoTemp has actually lowered the setpoint.
+band is where that shows, which is why the rule waited for more than 5 K for
+2 minutes. The status line called that band *watching ice* and only said
+*frost protection* once AutoTemp had actually lowered the setpoint (both
+removed with the rule on 30 November 2026).
 
 ### The test week: defrosts come with the weather
 
@@ -211,7 +212,7 @@ band is where that shows, which is why AutoTemp waits for more than 5 K for
   | 2,100 rpm | 38 | 3.3 K |
 
   At 0 °C outside the coil is at −3 to −4 °C at any of these speeds, below 0 °C either way, and 22 November had two defrosts at 1,440–1,500 rpm and 3.6 °C. A threshold that moves with the speed (normal gap + 1.5 K) would shift the trigger from 5.0 to about 5.2 K at 1,900 rpm: no practical difference. Below about 2 °C, defrosts are the price of heating, not of speed.
-- **Open:** whether the rule keeps the coil free between about 2 and 4 °C in humid air (as it seemed on 23 November in dry air). That needs the humidity next to each defrost; the Home Assistant history export does not include the weather entity's attributes, so a separate humidity sensor (or a template sensor copying the attribute) is needed to record it.
+- **The rule was removed** from the example AutoTemp on 30 November 2026: it could not act, and where it might have helped (about 2–4 °C in humid air) there is no evidence yet. Defrosts are left to the unit. The humidity is recorded from now on, with a template sensor next to the defrosts, so how they depend on it can be checked later.
 
 ## The electrical figures run high
 

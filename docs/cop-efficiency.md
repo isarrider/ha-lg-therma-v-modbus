@@ -512,9 +512,11 @@ The test week (24–29 November 2026, [results](#test-week-2429-november)) settl
 - **The target AutoTemp** stays: one start in the morning, heating at the cap until the water reaches the target, no stops during the day, no restarts in the evening. At 0–1 °C outside the compressor ran at the cap all day; a higher target (40 instead of 37 °C) changed nothing there. Since 29 November it also stops for the day once the water is warm after sunset ([automations.md](automations.md)).
 - **The whole-day gain** is about +0.2 COP at the same lift on days with few defrosts (+8 % share of Carnot).
 
+Decided after it:
+
+- **Frost protection: removed** on 30 November 2026. It acted 8 times in the week and each time a defrost followed: lowering the setpoint 1–2 K below the inlet did not slow the compressor at all, and at 0–1 °C outside the coil is at −3 to −5 °C at any speed this unit runs at ([findings.md](findings.md#the-test-week-defrosts-come-with-the-weather)). The humidity is now recorded next to the defrosts, to see later how they depend on it.
 Still open:
 
-- **Frost protection.** It acted 8 times in the week and each time a defrost followed: lowering the setpoint 1–2 K below the inlet did not slow the compressor at all, and at 0–1 °C outside the coil is at −3 to −5 °C at any speed this unit runs at. A version that lowers the max compressor modulation instead would act within seconds; whether that saves defrosts between about 2 and 4 °C is untested ([findings.md](findings.md#the-test-week-defrosts-come-with-the-weather)). To judge it, the humidity next to each defrost is needed; the Home Assistant history export does not include the weather entity's attributes.
 - **Milder and sunny days**, where the water reaches the target and the unit throttles itself: how much of the gain is left at 1,200–1,500 rpm in the afternoon.
 
 The new AutoTemp is the example in [automations.md](automations.md).
