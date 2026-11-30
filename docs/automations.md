@@ -110,6 +110,34 @@ The status card shows only the moment. To see the whole day as a coloured bar ne
 
 It shows the same states as the first line of the status card, in the same order: *disabled*, *off*, *done for today*, *paused (defrost)*, *waiting for the compressor*, *warm-up*, *up to the target*, *heating up*, *holding*. (Before 30 November 2026 there were also *frost protection*, *watching ice* and *back to the target*; they stay in the recorded history.) The history starts when the sensor is created. Short sections, like the minute of warm-up or a defrost, are too narrow for a label; hovering or tapping one shows its name and time span.
 
+### Humidity and frost point for the history
+
+Whether a defrost came from humid air can only be checked afterwards if the humidity was recorded. The weather entity's humidity and temperature are attributes, and attributes are not in Home Assistant's history export (*History → ⋮ → Download data*); two template sensors make them states that are:
+
+1. *Settings → Devices & services → Helpers → Create helper → Template → Template a sensor*, twice:
+
+   | Name | State template | Unit | Device class | State class |
+   |---|---|---|---|---|
+   | `Outdoor humidity` | `{{ state_attr('weather.forecast_home', 'humidity') }}` | % | Humidity | Measurement |
+   | `Frost point` | below | °C | Temperature | Measurement |
+
+   The frost point (Magnus formula over ice, the same as the status card's ice line):
+
+   ```jinja
+   {%- set wt = state_attr('weather.forecast_home', 'temperature') | float(none) -%}
+   {%- set rh = state_attr('weather.forecast_home', 'humidity') | float(none) -%}
+   {%- if wt is number and rh is number and rh > 0 -%}
+     {%- set g = log(rh / 100) + 22.46 * wt / (272.62 + wt) -%}
+     {{ (272.62 * g / (22.46 - g)) | round(1) }}
+   {%- else -%}
+     {{ none }}
+   {%- endif -%}
+   ```
+
+   Without weather data it is *unknown* rather than a wrong number. At 2.5 °C and 95 % it gives +1.9 °C, at 55 % −4.7 °C.
+2. **Better, if you have one:** a temperature and humidity sensor outdoors near the heat pump (e.g. Zigbee), out of its cold exhaust air. The weather entity's humidity is a value for the region, updated about once an hour; ice forms at the coil. Use that sensor's entities in the template instead of the two `state_attr(...)`.
+3. For an analysis, export them together with *Compressor*, *Defrost* and the *Defrosts* counter (option *Compressor statistics*).
+
 ## Stop (17:30)
 
 The YAML is its own file: [therma-v-stop.yaml](therma-v-stop.yaml).

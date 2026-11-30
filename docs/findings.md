@@ -212,7 +212,7 @@ removed with the rule on 30 November 2026).
   | 2,100 rpm | 38 | 3.3 K |
 
   At 0 °C outside the coil is at −3 to −4 °C at any of these speeds, below 0 °C either way, and 22 November had two defrosts at 1,440–1,500 rpm and 3.6 °C. A threshold that moves with the speed (normal gap + 1.5 K) would shift the trigger from 5.0 to about 5.2 K at 1,900 rpm: no practical difference. Below about 2 °C, defrosts are the price of heating, not of speed.
-- **The rule was removed** from the example AutoTemp on 30 November 2026: it could not act, and where it might have helped (about 2–4 °C in humid air) there is no evidence yet. Defrosts are left to the unit. The humidity is recorded from now on, with a template sensor next to the defrosts, so how they depend on it can be checked later.
+- **The rule was removed** from the example AutoTemp on 30 November 2026: it could not act, and where it might have helped (about 2–4 °C in humid air) there is no evidence yet. Defrosts are left to the unit. The humidity is recorded from now on, with a template sensor next to the defrosts ([automations.md](automations.md#humidity-and-frost-point-for-the-history)), so how they depend on it can be checked later.
 
 ## The electrical figures run high
 
