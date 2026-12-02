@@ -88,7 +88,7 @@ The full result of the scan, what the manual lists and what it does not, is in [
 
 Please tell me what you see, in particular if the values move with the compressor. A first reading from my unit: input 30015 reads 64887 (−64.9 °C as a signed tenth, the pattern of a temperature channel without a sensor), input 30018 reads 12000, and all of holding 40011–40023 read 0.
 
-**Wanted: input 30018 from other sizes.** It reads 12000 on two 9 kW units (one of them in the small UB40 casing) and on a 12 kW, so it is neither the model's rating nor the casing ([docs/register-scan.md](docs/register-scan.md#input-30018-12000-on-every-unit-so-far)). A 16 kW would show whether it means anything about capacity at all. If you have a 5, 7, 14 or (above all) 16 kW, please open an issue with the value of *Experimental Input 30018* and the outdoor model **with its casing** from the type plate (e.g. *HM093HFX UB60*), plus the indoor unit (e.g. *HN1639HC NK0*).
+**Wanted: input 30018 from other sizes.** It reads 12000 on two 9 kW units (one of them in the small UB40 casing) and on a 12 kW, so it is neither the model's rating nor the casing ([docs/register-scan.md](docs/register-scan.md#input-30018-12000-on-every-unit-so-far)). A 16 kW would show whether it means anything about capacity at all. If you have a 5, 7, 14 or (above all) 16 kW, please open an issue with the value of *Experimental Input 30018* and the outdoor model **with its casing** from the type plate (e.g. *HM093HFX UB60*), plus the indoor unit (e.g. *HN1639HC NK0*). A clue: on another R290 monobloc the control panel shows the same 12000 under *Kältemittel* (refrigerant) in its information menu; if yours shows a value there, please add it.
 
 ---
 
