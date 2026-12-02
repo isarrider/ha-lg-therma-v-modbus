@@ -283,6 +283,17 @@ on, use a separate meter. Details, and what it means for the COP:
 [cop-efficiency.md](cop-efficiency.md). See also the
 [README](../README.md#energy-registers-optional).
 
+**Most likely it is apparent power.** On another R290 monobloc (hydro unit
+HN1639HC.NK0), measured against a Shelly 3EM over a hot-water charge, the
+unit's power figure was a constant **0.95 × the apparent power** (VA) but 1.18
+to 1.36 × the real power, while the power factor rose from 0.71 to 0.79
+([ComicSans/lg-therma-v-esphome-modbus](https://github.com/ComicSans/lg-therma-v-esphome-modbus/blob/main/docs/register-map.md#ir23-apparent-power)).
+That fits everything seen here: the real share of 0.71–0.75 is a power factor,
+and it rises with load, which is why the factor per day grows with the speed
+(0.71 at November's speeds, 0.75 at 1,800–2,000 rpm) and why a straight line
+with an offset (0.94 × unit − 355 W) fits the running compressor. Not checked
+on this unit: the house meter here gives only real power.
+
 ## Control method 514 is Room Air
 
 The manual lists 0, 1 and 2 for holding 40002 (*Steuermethode (Kreis 1/2)*:
