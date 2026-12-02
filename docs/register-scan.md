@@ -55,12 +55,14 @@ Input 30018 reads a constant **12000** on every unit known so far, never changin
 | The scanned 9 kW (Modbus TCP, slave 33) | HN1639HC NK0 | 9 kW, model not recorded | 12000 | 8208 |
 | A 12 kW (Modbus RTU, slave 1) | — | 12 kW, three-phase, UB60 casing | 12000 | 8208 |
 | A 9 kW reported by a user (23 November 2026) | not reported | **HM091HF UB40**, 9 kW, with PTHCS0 | 12000 | not reported |
+| An R290 monobloc with its own register layout ([ComicSans](https://github.com/ComicSans/lg-therma-v-esphome-modbus/blob/main/docs/register-map.md), firmware 3.07.2a) | HN1639HC.NK0 | not reported | 12000 in its input 13 | – |
 
 **Ruled out: the model's rating and the casing.** The first idea was the capacity class of the outdoor unit's hardware, in W: LG builds the R290 monobloc in two casings, UB40 (e.g. HM091HF / HM093HF, 9 kW, 1,320 mm wide, 130 kg, 900 g R290) and UB60 (e.g. HM121HF / HM123HF, 12 kW, 1,560 mm, 181 kg, 1,200 g), and there is also a 9 kW in the large casing (HM093HFX UB60). If both units above had been UB60, 12000 could have been the class of the shared hardware. The HM091HF in the small UB40 casing reads 12000 as well, so it is neither the rating (that would be 9000) nor the casing.
 
 What is left:
 
 - **The same value on every size:** a constant of the firmware (a limit, a scaling or calibration value), or something the indoor unit or its Modbus interface supplies rather than the outdoor unit. The Modbus interface sits in the indoor unit (HN1639HC is the hydro unit for 9 to 16 kW).
+- **A clue from the control panel:** on the unit with its own layout, the control panel shows the same raw **12000 under *Kältemittel* (refrigerant)** in its information menu. So it is probably a refrigerant setting or code the panel shows as it is, not a measurement. Not yet checked on a unit with the layout of this integration: if yours shows a value under *Kältemittel*, please report it.
 - **What would decide it:** a **16 kW** (e.g. HM163HF) reading 12000 would make a capacity meaning very unlikely; 16000 would bring it back, though without explaining the 9 kW units. Matching indoor units and input 39999 across reports would show whether the value follows the indoor unit.
 
 ## Evaporator and suction sensors

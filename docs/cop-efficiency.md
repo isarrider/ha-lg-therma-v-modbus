@@ -35,7 +35,7 @@ at 1,400 rpm. The unit is the one in [findings.md](findings.md).
 
 | Finding | Result | Confidence |
 |---|---|---|
-| Electrical Power (input 34–45) against the house meter | over a day about **1.4 ×** the real energy (real ≈ **0.71** × unit at November's speeds, **0.74** on a day at about 1,700 rpm, **0.75** at 1,800–2,000 rpm); while running real ≈ 0.94 × unit − 355 W; at night, idle, about **13 W** instead of the 49 W reported | 🟢 31 starts and stops, 121 three-phase steps at 1-second resolution, October against November nights |
+| Electrical Power (input 34–45) against the house meter | over a day about **1.4 ×** the real energy (real ≈ **0.71** × unit at November's speeds, **0.74** on a day at about 1,700 rpm, **0.75** at 1,800–2,000 rpm); while running real ≈ 0.94 × unit − 355 W; at night, idle, about **13 W** instead of the 49 W reported. Most likely the unit reports apparent power (VA) and the factor is the power factor ([findings](findings.md#the-electrical-figures-run-high)) | 🟢 31 starts and stops, 121 three-phase steps at 1-second resolution, October against November nights |
 | Real COP at 40 K lift, 1,400 rpm | about **3.4** (the unit's own figures say 2.5) | 🟡 the flow sensor allows ±13 % |
 | Real COP at 40 K lift, 1,700 rpm | about **4.0** (unit: 3.05) | 🟡 same |
 | Real COP at 40 K lift, 1,750–2,000 rpm | about **4.05–4.1**: the curve levels off; 2,100 rpm no better | 🟢 confirmed on 2,335 new steady minutes of the [test week](#steady-running-lands-on-the-curve), within 0–2 % |

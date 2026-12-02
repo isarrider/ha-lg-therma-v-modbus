@@ -41,6 +41,7 @@ Replaces a hand-crafted YAML Modbus configuration with native HA entities: senso
 - [Example automations](#example-automations)
 - [Modbus register map](#modbus-register-map)
 - [Notes](#notes)
+- [When the unit answers none of the registers](#when-the-unit-answers-none-of-the-registers)
 - [Reporting a problem](#reporting-a-problem)
 - [License](#license)
 
@@ -88,7 +89,7 @@ The full result of the scan, what the manual lists and what it does not, is in [
 
 Please tell me what you see, in particular if the values move with the compressor. A first reading from my unit: input 30015 reads 64887 (−64.9 °C as a signed tenth, the pattern of a temperature channel without a sensor), input 30018 reads 12000, and all of holding 40011–40023 read 0.
 
-**Wanted: input 30018 from other sizes.** It reads 12000 on two 9 kW units (one of them in the small UB40 casing) and on a 12 kW, so it is neither the model's rating nor the casing ([docs/register-scan.md](docs/register-scan.md#input-30018-12000-on-every-unit-so-far)). A 16 kW would show whether it means anything about capacity at all. If you have a 5, 7, 14 or (above all) 16 kW, please open an issue with the value of *Experimental Input 30018* and the outdoor model **with its casing** from the type plate (e.g. *HM093HFX UB60*), plus the indoor unit (e.g. *HN1639HC NK0*).
+**Wanted: input 30018 from other sizes.** It reads 12000 on two 9 kW units (one of them in the small UB40 casing) and on a 12 kW, so it is neither the model's rating nor the casing ([docs/register-scan.md](docs/register-scan.md#input-30018-12000-on-every-unit-so-far)). A 16 kW would show whether it means anything about capacity at all. If you have a 5, 7, 14 or (above all) 16 kW, please open an issue with the value of *Experimental Input 30018* and the outdoor model **with its casing** from the type plate (e.g. *HM093HFX UB60*), plus the indoor unit (e.g. *HN1639HC NK0*). A clue: on another R290 monobloc the control panel shows the same 12000 under *Kältemittel* (refrigerant) in its information menu; if yours shows a value there, please add it.
 
 ---
 
@@ -566,6 +567,12 @@ Every register of the manual's four tables (*Modbus-Speicherzuordnung*), with th
   running one on the same hardware. See `tools/README.md`.
 
 ---
+
+## When the unit answers none of the registers
+
+Setup reads input register 0. If the unit answers it with an exception, setup says **Invalid slave ID**, which is right in most cases (another device on that address). But at least one R290 monobloc speaks a **completely different register layout**: hydro unit HN1639HC.NK0 with firmware 3.07.2a answers only input registers 9–27, holding 24–29, a few coils and discrete inputs, and returns *illegal data address* for everything else, including every register this integration uses. The 9 kW unit scanned for this integration has the same hydro unit and answers the layout here, so the layout probably depends on the firmware (that unit's version was not recorded).
+
+If the slave ID, baud rate and wiring are certainly right and setup still says *Invalid slave ID*, that is the likely reason. This integration cannot work with that layout; [ComicSans/lg-therma-v-esphome-modbus](https://github.com/ComicSans/lg-therma-v-esphome-modbus) is an ESPHome configuration for it, with a register map measured on such a unit. Please open an issue with the firmware version from the control panel (*Information*), so the list of affected versions grows.
 
 ## Reporting a problem
 
