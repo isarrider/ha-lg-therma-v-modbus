@@ -41,6 +41,7 @@ Replaces a hand-crafted YAML Modbus configuration with native HA entities: senso
 - [Example automations](#example-automations)
 - [Modbus register map](#modbus-register-map)
 - [Notes](#notes)
+- [When the unit answers none of the registers](#when-the-unit-answers-none-of-the-registers)
 - [Reporting a problem](#reporting-a-problem)
 - [License](#license)
 
@@ -566,6 +567,12 @@ Every register of the manual's four tables (*Modbus-Speicherzuordnung*), with th
   running one on the same hardware. See `tools/README.md`.
 
 ---
+
+## When the unit answers none of the registers
+
+Setup reads input register 0. If the unit answers it with an exception, setup says **Invalid slave ID**, which is right in most cases (another device on that address). But at least one R290 monobloc speaks a **completely different register layout**: hydro unit HN1639HC.NK0 with firmware 3.07.2a answers only input registers 9–27, holding 24–29, a few coils and discrete inputs, and returns *illegal data address* for everything else, including every register this integration uses. The 9 kW unit scanned for this integration has the same hydro unit and answers the layout here, so the layout probably depends on the firmware (that unit's version was not recorded).
+
+If the slave ID, baud rate and wiring are certainly right and setup still says *Invalid slave ID*, that is the likely reason. This integration cannot work with that layout; [ComicSans/lg-therma-v-esphome-modbus](https://github.com/ComicSans/lg-therma-v-esphome-modbus) is an ESPHome configuration for it, with a register map measured on such a unit. Please open an issue with the firmware version from the control panel (*Information*), so the list of affected versions grows.
 
 ## Reporting a problem
 
