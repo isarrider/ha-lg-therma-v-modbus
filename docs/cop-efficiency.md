@@ -518,6 +518,7 @@ Decided after it:
 Still open:
 
 - **Milder and sunny days**, where the water reaches the target and the unit throttles itself: how much of the gain is left at 1,200–1,500 rpm in the afternoon.
+- **60 % against 41 %** (December, [findings.md](findings.md#december-60--defrosts-and-the-coil-after-the-stop)): 60 % (2,760–2,880 rpm at 0 °C) defrosts twice as often and reads 0.55 against 0.48 of the ideal COP, defrosts included; but its heat reading is 20–28 % above what the compressor can deliver, so it is not counted until a heat measurement independent of the flow sensor confirms it.
 
 The new AutoTemp is the example in [automations.md](automations.md).
 
