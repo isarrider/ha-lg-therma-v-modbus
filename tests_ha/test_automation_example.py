@@ -234,8 +234,25 @@ async def test_the_status_card(hass, freezer) -> None:
 
     hass.states.async_set(AUTOTEMP, "on")
     hass.states.async_set(SETPOINT, "35")
+    # The late ice stop's window: 16:45 to 17:30
+    hass.states.async_set("binary_sensor.lg_therma_v_r290_compressor", "on")
+    hass.states.async_set("sensor.lg_therma_v_r290_compressor_speed", "1920")
+    hass.states.async_set(
+        "select.lg_therma_v_r290_control_method", "Inlet Water Temp Control"
+    )
+    freezer.move_to("2026-11-16 15:50:00+00:00")  # 16:50 in Berlin
+    assert _card(hass).endswith(
+        "AutoTemp: heating up<br>setpoint 35 °C (target 35 °C), inlet 30.2 °C"
+        " · raises from 38 °C · stops on ice above 5.0 K"
+    )
+    hass.states.async_set("sensor.lg_therma_v_r290_compressor_speed", "2760")
+    freezer.move_to("2026-11-16 16:10:00+00:00")  # 17:10 in Berlin
+    assert _card(hass).endswith(
+        "AutoTemp: watching for late ice<br>until 17:30: stops for today on ice"
+        " (gap above 7.0 K, now 6.4 K)"
+    )
     freezer.move_to("2026-11-16 16:30:00+00:00")  # 17:30 in Berlin
-    assert _card(hass).endswith("AutoTemp: done for today (after 17:00)")
+    assert _card(hass).endswith("AutoTemp: done for today")
 
 
 def _timeline(hass) -> str:
@@ -285,6 +302,8 @@ async def test_the_timeline_template(hass, freezer) -> None:
     assert _timeline(hass) == "disabled"
     hass.states.async_set(AUTOTEMP, "on")
     hass.states.async_set(SETPOINT, "35")
+    freezer.move_to("2026-11-16 16:10:00+00:00")  # 17:10 in Berlin
+    assert _timeline(hass) == "watching for late ice"
     freezer.move_to("2026-11-16 16:30:00+00:00")  # 17:30 in Berlin
     assert _timeline(hass) == "done for today"
 
