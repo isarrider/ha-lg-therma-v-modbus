@@ -5,7 +5,9 @@
     change them here too if you change them there.
     "up to the target" while the setpoint is below the target (it got colder
     outside; AutoTemp raises it within 5 minutes). Defrosts are left to the
-    unit: AutoTemp has no frost protection any more, so there is no ice state. -#}
+    unit: AutoTemp has no frost protection any more. From 17:00 until the stop
+    at 17:30 (stop_at) AutoTemp only watches for late ice ("watching for late
+    ice"); after that, "done for today". -#}
 {% set sp = states('number.lg_therma_v_r290_target_temperature_circuit_1_radiators') | float(0) %}
 {% set inlet = states('sensor.lg_therma_v_r290_inlet_temperature') | float(none) %}
 {% set outdoor = states('sensor.lg_therma_v_r290_outdoor_temperature') | float(none) %}
@@ -15,7 +17,8 @@
 {% set defrost = states.binary_sensor.lg_therma_v_r290_defrost %}
 {% if is_state('automation.autotemp_heat_circuit_1', 'off') %}disabled
 {% elif sp <= 20 %}off
-{% elif now().hour >= 17 %}done for today
+{% elif now().strftime('%H:%M') >= '17:30' %}done for today
+{% elif now().hour >= 17 %}watching for late ice
 {% elif defrost and (defrost.state == 'on' or now() - defrost.last_changed < timedelta(minutes=5)) %}paused (defrost)
 {% elif is_state('binary_sensor.lg_therma_v_r290_compressor', 'off') %}waiting for the compressor
 {% elif is_state('select.lg_therma_v_r290_control_method', 'Outlet Water Temp Control') %}warm-up
