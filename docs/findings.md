@@ -259,6 +259,8 @@ about 50 minutes away anyway.
   about 3.0; with 90 minutes about 3.2, against 3.3–3.5 normally. Stopping
   instead and making that heat the next day costs nothing extra. On 5 December
   a defrost at 15:16 was followed by a stop at 15:47 (31 minutes).
+- **In AutoTemp:** a wind-down to 41 % at 16:30 and a late ice stop from 16:45
+  build on this ([automations.md](automations.md#autotemp)).
 
 ## Heat goes negative during a defrost
 

@@ -13,6 +13,15 @@
 # ±4 °C: emergency_gap (3) keeps a margin of 1 °C to it; with a smaller
 # hysteresis, lower it.
 #
+# The end of the day (docs/findings.md, "December: 60 %, defrosts and the
+# coil after the stop"): a defrost in the last ~45 minutes before the stop
+# automation costs about as much heat as the running after it brings, and ice
+# left at a stop melts by itself within an hour or two (the circulating water
+# warms the coil above 0 °C). So at wind_down_at a raised max compressor
+# modulation (60 % defrosts every ~50 minutes) goes back to
+# wind_down_modulation, and from late_from to stop_at ice on the coil stops the
+# heat pump for the day instead of letting it defrost.
+#
 # Every change of the setpoint is explained in one logbook line next to it
 # ("AutoTemp raised to 38 °C: inlet 40.1 °C, 3.1 K above, close to thermo
 # off"); a logbook card for the setpoint shows them (docs/automations.md,
@@ -39,21 +48,38 @@ description: >
   minutes below low_rpm, set the setpoint to the inlet temperature +
   boost_step (up to boost_ceiling) until the compressor has been at or above
   low_rpm for boost_hold_sec (at most boost_wait_min), then back to the
-  setpoint from before the boost. Re-checks every 5 minutes. The unit's lowest
-  heating setpoint is 20 °C (with the backup heater off), hence off_setpoint
-  20.
+  setpoint from before the boost. Re-checks every 5 minutes. End of the day:
+  at wind_down_at a max compressor modulation above wind_down_above goes back
+  to wind_down_modulation; from late_from until stop_at, ice on the coil (coil
+  below late_ice_coil and the gap to the outdoor air above 5 K up to 2,000 rpm,
+  rising to 7 K from 2,700 rpm, for 2 minutes) stops for today (setpoint to
+  off_setpoint) instead of a defrost, at late_ice_min_outdoor or warmer; both
+  also act after 17:00. The unit's lowest heating setpoint is 20 °C (with the
+  backup heater off), hence off_setpoint 20.
 trigger_variables:
   # Entities
   inlet_entity: sensor.lg_therma_v_r290_inlet_temperature
   setpoint_entity: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
   outdoor_entity: sensor.lg_therma_v_r290_outdoor_temperature
   speed_entity: sensor.lg_therma_v_r290_compressor_speed
+  coil_entity: sensor.lg_therma_v_r290_temperature_before_evaporator
+  # Needs the "Compressor modulation limit" option of the integration; without
+  # it the wind-down does nothing
+  modulation_entity: number.lg_therma_v_r290_max_compressor_modulation
   # Thresholds (used by the triggers and the conditions)
   emergency_gap: 3   # raise when inlet >= setpoint + emergency_gap: close to
                      # thermo off (setpoint + 4 with a ±4 °C hysteresis)
   down_gap: 1        # check the way down at once when inlet <= setpoint - down_gap for 5 minutes (else every 5 minutes)
   low_rpm: 1500      # oil boost after 55 minutes below this compressor speed
   off_setpoint: 20   # setpoint at or below this = off, AutoTemp does nothing
+  # End of the day (times as HH:MM; stop_at is the time of the stop automation)
+  wind_down_at: '16:30'     # a raised modulation goes back down at this time
+  wind_down_above: 45       # ... if it is above this (%)
+  wind_down_modulation: 41  # ... to this (%), the day's setting
+  late_from: '16:45'        # ice from here until stop_at stops for the day
+  stop_at: '17:30'
+  late_ice_coil: 0.5        # ice only with the coil below this (°C)
+  late_ice_min_outdoor: -3  # below this the coil may not melt after the stop: no late ice stop
 triggers:
   - trigger: template
     id: up_emergency
@@ -77,6 +103,26 @@ triggers:
          states(speed_entity) | float(9999) < low_rpm }}
     for:
       minutes: 55
+  # End of the day: once at wind_down_at (true from then until midnight)
+  - trigger: template
+    id: wind_down
+    value_template: "{{ now().strftime('%H:%M') >= wind_down_at }}"
+  # Ice late in the day: the gap between the outdoor air and the coil is about
+  # 3 K with a clean coil at 1,900 rpm and 4-5 K at 2,800 rpm, and grows as ice
+  # blocks the fins, so the threshold rises with the speed: 5 K up to
+  # 2,000 rpm, 7 K from 2,700 rpm, linear in between
+  - trigger: template
+    id: late_ice
+    value_template: >
+      {% set rpm = states(speed_entity) | float(0) %}
+      {% set coil = states(coil_entity) | float(99) %}
+      {% set out = states(outdoor_entity) | float(-99) %}
+      {% set f = [ [ (rpm - 2000) / 700, 0 ] | max, 1 ] | min %}
+      {% set hhmm = now().strftime('%H:%M') %}
+      {{ late_from <= hhmm < stop_at and rpm > 0 and coil < late_ice_coil
+         and out - coil > 5 + 2 * f }}
+    for:
+      minutes: 2
   - trigger: state
     id: setpoint_5min
     entity_id: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
@@ -97,8 +143,15 @@ conditions:
   - condition: state
     entity_id: binary_sensor.lg_therma_v_r290_compressor
     state: 'on'
-  - condition: time
-    before: '17:00:00'
+  # Until 17:00; the two end-of-day rules until stop_at
+  - condition: or
+    conditions:
+      - condition: time
+        before: '17:00:00'
+      - condition: trigger
+        id:
+          - wind_down
+          - late_ice
   - condition: state
     entity_id: binary_sensor.lg_therma_v_r290_defrost
     state: 'off'
@@ -111,6 +164,72 @@ conditions:
     value_template: '{{ setpoint > off_setpoint }}'
 actions:
   - choose:
+      # 0a. Wind-down: a raised max compressor modulation back to the day's
+      #     setting, so the last hour defrosts half as often (every ~2 h at
+      #     41 % instead of every ~50 min at 60 %). Once a day; set it up again
+      #     by hand afterwards and it stays.
+      - conditions:
+          - condition: trigger
+            id: wind_down
+          - condition: template
+            value_template: >-
+              {% set m = states(modulation_entity) | float(none) %}
+              {{ m is number and m > wind_down_above }}
+        sequence:
+          - variables:
+              was: '{{ states(modulation_entity) | int }}'
+          - action: number.set_value
+            target:
+              entity_id: '{{ modulation_entity }}'
+            data:
+              value: '{{ wind_down_modulation }}'
+          - action: logbook.log
+            data:
+              name: AutoTemp
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                wind-down: max compressor modulation {{ was }} → {{ wind_down_modulation }} %
+                before the stop at {{ stop_at }}
+      # 0b. Late ice stop: ice on the coil within the last minutes before the
+      #     stop automation. A defrost now would take about 0.8 kWh of heat out
+      #     of the water and the running after it would hardly earn that back;
+      #     stopped instead, the coil warms above 0 °C within an hour or two and
+      #     the ice melts by itself. Not below late_ice_min_outdoor, where it
+      #     might not: then only a logbook line, and the unit defrosts as usual
+      #     (this branch takes the late_ice run either way, so no other rule acts
+      #     on it after 17:00).
+      - conditions:
+          - condition: trigger
+            id: late_ice
+        sequence:
+          - variables:
+              coil: '{{ states(coil_entity) | float(0) }}'
+              rpm: '{{ states(speed_entity) | int(0) }}'
+          - if:
+              - condition: template
+                value_template: '{{ not (outdoor is number and outdoor >= late_ice_min_outdoor) }}'
+            then:
+              - action: logbook.log
+                data:
+                  name: AutoTemp
+                  entity_id: '{{ setpoint_entity }}'
+                  message: >-
+                    ice before the stop, but {{ outdoor }} °C outside is below
+                    {{ late_ice_min_outdoor }} °C: no late stop, the unit defrosts as usual
+              - stop: too cold for the ice to melt after a stop
+          - action: number.set_value
+            target:
+              entity_id: '{{ setpoint_entity }}'
+            data:
+              value: '{{ off_setpoint }}'
+          - action: logbook.log
+            data:
+              name: AutoTemp
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                ice before the stop: stop for today instead of a defrost,
+                {{ off_setpoint }} °C (coil {{ coil }} °C, {{ (outdoor - coil) | round(1) }} K
+                below the air at {{ rpm }} rpm)
       # 1. Kick-in: outlet control (the start automation's warm-up), compressor
       #    on 1 minute -> inlet control first, then the target
       - conditions:
