@@ -20,6 +20,7 @@ can be compared with a calibrated reading.
 - [Suction is a separate sensor](#suction-is-a-separate-sensor)
 - [The flow rate reads 5.0 L/min with the pump stopped](#the-flow-rate-reads-50-lmin-with-the-pump-stopped)
 - [60 % on 30 November: an hour that looked too good](#60--on-30-november-an-hour-that-looked-too-good)
+- [December: 60 %, defrosts and the coil after the stop](#december-60--defrosts-and-the-coil-after-the-stop)
 - [Heat goes negative during a defrost](#heat-goes-negative-during-a-defrost)
 - [A cold coil is not yet ice](#a-cold-coil-is-not-yet-ice)
 - [The electrical figures run high](#the-electrical-figures-run-high)
@@ -170,6 +171,94 @@ time at 0–2 °C outside (more defrosts, each taking heat back out of the
 water), so that comparison only works on days above about 4 °C, or with 60 %
 only for the same warm hours (say 11:00–15:00) on several days against 41 %
 on similar days, with the real electricity from the house meter.
+
+## December: 60 %, defrosts and the coil after the stop
+
+1–7 December 2026 on the 12 kW unit, about −2.7 to +3.6 °C outside while
+running, with long stretches at 60 % max compressor modulation on 3, 4, 5
+and 7 December (12:00–17:00, partly from 9:30) and 41 % otherwise.
+
+### 60 % against 41 %
+
+Daytime (9:00–17:00), defrosts included:
+
+| | 41–42 % | 60 % |
+|---|---|---|
+| Hours running | 36.5 | 15.7 |
+| Outside | 0.7 °C | 0.0 °C |
+| Speed | 1,860–1,920 rpm | **2,760–2,880 rpm** (at 0 °C, against 2,400 rpm at 4 °C on 30 November) |
+| Heat | 5.3 kW | 7.6 kW |
+| Defrosts | **0.41 per hour**, every 68–205 min (median about 117) | **0.89 per hour**, every 41–73 min (median about 50) |
+| Real COP including the defrosts | 3.33 | 3.40 |
+| Lift | 45.5 K | 51.4 K |
+| Share of the ideal (Carnot) COP | 0.48 | 0.55 |
+
+Taken at face value 60 % would win despite twice the defrosts. But the
+check against the compressor physics ([30 November](#60--on-30-november-an-hour-that-looked-too-good))
+shows the same as then, now on 156 steady minutes:
+
+| Speed | Heat measured ÷ compressor physics | Electricity measured ÷ physics | Share of Carnot | Flow |
+|---|---|---|---|---|
+| 1,920 rpm (41 %) | **1.01** | 1.02 | 0.51 | 11 L/min |
+| 2,760 rpm (60 %) | **1.28** | 0.96 | 0.66 | 20 L/min |
+| 2,880 rpm (60 %, 7 Dec) | **1.20** | 0.98 | 0.61 | 24 L/min |
+
+- **The electricity fits the physics at every speed**, also at about 3,070 W
+  of the unit's figure, above the range checked with the house meter.
+- **The heat at 60 % is 20–28 % above what the compressor can deliver**,
+  every time, and only at the high flow of 20–24 L/min. At 41 % it fits within
+  ±5 %.
+- **A check from the refrigerant side** (heat ÷ compression work from the hot
+  gas, suction and the two pressures, independent of the flow sensor) does not
+  decide it: against 41 % it points to a real gain on 3–5 December and to none
+  on 7 December.
+- **If the heat at high flow reads about 20 % high, 60 % comes out at about
+  0.47 of the ideal COP**: the same as 41 %, or slightly worse with the extra
+  defrosts. Deciding it needs a heat measurement that does not use the unit's
+  flow sensor (a heat meter, or a clamp-on flow meter as a cross-check). 🟡
+
+### Ice between defrosts, by speed
+
+From the end of one defrost to the next (32 intervals):
+
+| | 41 % (1,800–1,920 rpm) | 60 % (2,760–2,880 rpm) |
+|---|---|---|
+| Gap outdoor − coil, clean (10–20 min after a defrost) | about 3 K (1.8–3.4) | **4.1–5.0 K** |
+| Gap at the defrost | 5.1–9.3 K | 8.2–11.2 K |
+| Warning with gap > 5 K for 2 min | 3–31 min ahead, typically about 14; none before the first defrost after a cold start | **always on**: the clean gap is already near 5 K |
+| Warning with gap > 7 K (above 2,700 rpm) | – | every defrost, 6 to 59 min ahead, typically about 50 |
+
+So a fixed 5 K only works at 41–45 %. A threshold that rises with the speed
+(5 K up to 2,000 rpm, 7 K from 2,700 rpm) warned before every defrost at 60 %,
+but at 60 % it comes on soon after each defrost, because the next one is only
+about 50 minutes away anyway.
+
+### After the stop the coil melts its ice
+
+| Evening | Outside while running | Coil at the stop | after 30 min | 1 h | 2 h |
+|---|---|---|---|---|---|
+| 26 Nov, 17:30 | 1.3 °C | −0.3 °C | 1.6 °C | 4.1 °C | 4.1 °C |
+| 28 Nov, 17:30 | 0.7 °C | −0.7 °C | 3.4 °C | 4.0 °C | 6.2 °C |
+| 4 Dec, 17:11 | −0.8 °C | −1.1 °C | 4.8 °C | 1.7 °C | 4.2 °C |
+| 5 Dec, 15:47 | −1.1 °C | 0.2 °C | 4.1 °C | 5.4 °C | 6.2 °C |
+| 6 Dec, 17:31 | −2.0 °C | 0.1 °C | 1.6 °C | 3.8 °C | 6.6 °C |
+
+- **Within one to two hours the coil is at 4–7 °C**, also at about −2 °C
+  outside: the circulating water keeps bringing heat into the unit, and the
+  refrigerant carries it to the coil. Thin ice left at the stop melts by
+  itself; it is not there the next morning. (The unit's outdoor sensor reads
+  1–3 K high after the stop, see
+  [above](#the-outdoor-temperature-reads-high-while-the-compressor-is-off).)
+- **The first defrost of the day still comes** 36–101 minutes after the start,
+  also after evenings with the coil at +7 to +9 °C (24, 25 November): it is the
+  unit's own routine after a cold start, not ice left from the evening.
+- **So a defrost shortly before the stop is wasted.** A defrost costs about
+  0.8 kWh of heat (about 7 minutes of running) and a compressor start, and only
+  the running time after it earns that back: with 30 minutes left, the
+  effective COP of defrosting and running on is about 2.5; with 60 minutes
+  about 3.0; with 90 minutes about 3.2, against 3.3–3.5 normally. Stopping
+  instead and making that heat the next day costs nothing extra. On 5 December
+  a defrost at 15:16 was followed by a stop at 15:47 (31 minutes).
 
 ## Heat goes negative during a defrost
 
