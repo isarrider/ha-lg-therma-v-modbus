@@ -7,7 +7,9 @@ Three automations, each in its own file, that run circuit 1 (radiators) through 
 | 08:30 | [Start](#start-0830) | Heating on, outlet control, 60 °C: the compressor starts reliably |
 | ~08:31 | [AutoTemp](#autotemp) (target) | Once the compressor has run 1 minute: inlet control, setpoint straight to the target (37 °C at 0 °C outside to 32 °C at 15 °C) |
 | until 17:00 | [AutoTemp](#autotemp) | The unit heats at the max compressor modulation until the water is at the target, then holds it on its own; defrosts are left to the unit; a thermo off guard and the oil boost as needed |
-| 17:00 | – | AutoTemp stops; the setpoint stays where it is |
+| 16:30 | [AutoTemp](#autotemp) (wind-down) | A max compressor modulation above 45 % goes back to 41 % |
+| 16:45–17:30 | [AutoTemp](#autotemp) (late ice stop) | Ice on the coil stops the heat pump for the day instead of a defrost |
+| 17:00 | – | AutoTemp stops adjusting the setpoint; it stays where it is |
 | 17:30 | [Stop](#stop-1730) | Setpoint 20 °C, max compressor modulation 41 %: the unit reaches thermo off and AutoTemp treats it as off |
 
 They were written for a 12 kW unit and were **tested** on it in the week of 23–29 November 2026 ([results](cop-efficiency.md#test-week-2429-november)); why they look like this is in [cop-efficiency.md](cop-efficiency.md) (faster is more efficient up to about 1,800 rpm) and [findings.md](findings.md#a-cold-coil-is-not-yet-ice) (a cold coil is not yet ice). The [earlier version](#the-earlier-version) held the compressor back and is described at the end.
@@ -24,7 +26,7 @@ The unit switches the compressor off when the water it regulates on (the inlet o
 
 AutoTemp is tuned for **±4 °C**: its thermo off guard raises the setpoint once the inlet is `emergency_gap` (3 °C) above it, a margin of 1 °C. With a smaller hysteresis, lower it so it stays below it.
 
-The lowest heating setpoint the unit accepts is **20 °C** with the backup heater switched off; lower values are stored as 20 °C. AutoTemp therefore uses 20 °C as "off" and never sets less than 21 °C (`floor`) itself.
+The lowest heating setpoint the unit accepts is **20 °C** with the backup heater switched off; lower values are stored as 20 °C. AutoTemp therefore uses 20 °C as "off": it sets 20 °C only to stop for the day (after sunset when warm, or for late ice).
 
 ## Start (08:30)
 
@@ -46,6 +48,8 @@ What it does until 17:00 while the compressor runs:
 - **Thermo off guard.** When the inlet is `emergency_gap` (3 °C) above the setpoint for 20 seconds (the house takes less than the compressor's minimum), it raises the setpoint by 1 °C, up to `ceiling` (43 °C; keep it a few °C above `target_cold`, or it cannot raise on cold days), also during frost protection. **After sunset** it stops for today instead: the setpoint goes to `off_setpoint` (20 °C), the unit switches off at once and AutoTemp does nothing more until the next start. By then the house is warm and there is no solar left to use up, so keeping the compressor running is not worth it, and a thermo off with a restart before the stop automation is avoided. With AutoTemp ending at 17:00 this only matters between sunset and 17:00 in winter. It lowers it again one step at a time, never below the target, as soon as the lower setpoint keeps at least 1 °C to the next raise (inlet below lowered + `emergency_gap` − 1); so the two do not take turns.
 - **Defrost.** During a defrost and for 5 minutes after it, nothing happens: the defrost cools the water, and the dip would otherwise mislead it.
 - **Oil boost.** After about 60 minutes below roughly 1500 rpm the unit spins the compressor up to about 3600 rpm for a moment to bring the compressor oil back (oil return). After 55 minutes below `low_rpm`, AutoTemp raises the setpoint to inlet + 3 °C (up to `boost_ceiling`, 45 °C), waits until the compressor has been at or above `low_rpm` for 60 seconds, then goes back to the setpoint from before the boost. With the target running at 1,700–1,900 rpm this rarely comes up any more.
+- **Wind-down (16:30).** At `wind_down_at` a max compressor modulation above `wind_down_above` (45 %) goes back to `wind_down_modulation` (41 %), once a day; set it up again by hand afterwards and it stays. At 60 % (2,760–2,880 rpm at 0 °C) the 12 kW unit defrosted every ~50 minutes, at 41 % every ~2 hours, so a defrost in the last hour becomes unlikely. Needs the *Compressor modulation limit* option; without it nothing happens.
+- **Late ice stop (16:45–17:30).** From `late_from` until `stop_at` (the time of the stop automation), ice on the coil stops the heat pump for the day (setpoint to `off_setpoint`) instead of letting it defrost: coil below `late_ice_coil` (0.5 °C) and the gap to the outdoor air above **5 K up to 2,000 rpm, rising to 7 K from 2,700 rpm** (a clean coil is about 3 K below the air at 1,900 rpm and 4–5 K at 2,800 rpm), for 2 minutes. A defrost this late takes about 0.8 kWh of heat out of the water and the running after it hardly earns that back; after a stop the circulating water warms the coil to 4–7 °C within one to two hours, also at about −2 °C outside, and the ice melts by itself ([findings](findings.md#december-60--defrosts-and-the-coil-after-the-stop)). Not below `late_ice_min_outdoor` (−3 °C), where it might not melt: then only a logbook line, and the unit defrosts as usual. The warning comes typically 14 minutes ahead at 41 %, sometimes not at all, so it catches most late defrosts, not every one. Both end-of-day rules also act after 17:00.
 - **Off.** At or below `off_setpoint` (20 °C) it does nothing at all. Setting the slider to 20 °C (its lowest position) by hand switches the unit off for the rest of the day without AutoTemp working against it; this also ends a running oil boost.
 
 It re-checks every 5 minutes, so it catches up after a restart of Home Assistant or after being switched on again.
@@ -58,7 +62,7 @@ It re-checks every 5 minutes, so it catches up after a restart of Home Assistant
 - **Every run can be checked:** *Settings → Automations → AutoTemp → ⋮ → Traces* shows each run with the trigger, the branch taken and the values it saw.
 - **The oil boost is a finding from one unit, not documented by LG.** If the hourly spikes still come at low speed, try a higher `low_rpm` (e.g. 1600) and a shorter wait in the `oil_boost` trigger (e.g. 50 minutes).
 - **Switching to outlet control by hand during the day** is undone within a minute (the target step switches back to inlet control). Set the slider to 20 °C or switch the automation off first.
-- **After 17:00 it does nothing.** Between 17:00 and the stop nothing adjusts the setpoint; the unit holds the last one. A start after 17:00 stays on outlet control at 60 °C until the stop.
+- **After 17:00 it only watches for late ice.** Between 17:00 and the stop nothing adjusts the setpoint; the unit holds the last one, unless the late ice stop switches it off. If you move the stop automation, move `stop_at` (and `wind_down_at`, `late_from`) with it. A start after 17:00 stays on outlet control at 60 °C until the stop.
 - **Error log entries while the editor is open.** With the automation open in the editor, Home Assistant may log `'speed_entity' is undefined` for the two templates of the oil boost's `wait_for_trigger`: the editor subscribes to them without the automation's variables. When the automation runs, they have them.
 
 ## On the dashboard
@@ -72,6 +76,8 @@ All three automations explain every change of the setpoint in one line in Home A
 | AutoTemp, up to the target | *AutoTemp* up to the target, 37 °C (outdoor −1.0 °C, inlet 33.0 °C) |
 | AutoTemp, thermo off guard | *AutoTemp* raised to 38 °C: inlet 40.1 °C, 3.1 K above, close to thermo off · lowered to 37 °C (target 37 °C, inlet 36.8 °C) · after sunset: warm after sunset: stop for today, 20 °C (inlet 39.2 °C, 3.2 K above, close to thermo off) |
 | AutoTemp, oil boost | *AutoTemp* oil boost: 38 °C after 55 min below 1500 rpm, then oil boost over (speed held): back to 35 °C |
+| AutoTemp, wind-down | *AutoTemp* wind-down: max compressor modulation 60 → 41 % before the stop at 17:30 |
+| AutoTemp, late ice stop | *AutoTemp* ice before the stop: stop for today instead of a defrost, 20 °C (coil −5.1 °C, 5.6 K below the air at 1920 rpm) |
 | Stop | *Therma V stop* setpoint 20 °C (thermo off, AutoTemp off), max modulation 41 % |
 
 Two cards (*Edit dashboard → Add card → Manual*):
