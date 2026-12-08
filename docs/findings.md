@@ -391,12 +391,16 @@ The manual lists 0, 1 and 2 for holding 40002 (*Steuermethode (Kreis 1/2)*:
 outlet water, inlet water, room air). A 9 kW HM091HF UB40 with one circuit
 reads:
 
-| Remote | Register | Shown since 2.3.3 |
-|---|---|---|
-| *Wasser*, inlet | 1 | Inlet Water Temp Control |
-| *Luft* (Room Air Control written from Home Assistant as 2) | **514** (0x0202) | Room Air Control |
-| *Luft + Wasser*, water part on the outlet | 0 | Outlet Water Temp Control |
-| *Luft + Wasser*, water part on the inlet | 514 | Room Air Control |
+| Remote | Register | Shown since 2.3.3 | Written from Home Assistant (2.3.3) |
+|---|---|---|---|
+| *Wasser*, outlet | 0 | Outlet Water Temp Control | ✅ remote shows *Wasser* outlet |
+| *Wasser*, inlet | 1 | Inlet Water Temp Control | ✅ remote shows *Wasser* inlet |
+| *Luft* (Room Air Control written as 2) | **514** (0x0202) | Room Air Control | ✅ remote shows *Luft* |
+| *Luft + Wasser*, water part on the outlet | 0 | Outlet Water Temp Control | ❌ only on the remote |
+| *Luft + Wasser*, water part on the inlet | 514 | Room Air Control | ❌ only on the remote |
+
+All three options were written from Home Assistant with 2.3.3 and confirmed
+on the unit's display (2 December 2026, [#106](https://github.com/isarrider/ha-lg-therma-v-modbus/issues/106)).
 
 **514 is room air:** after Room Air Control was written as 2, the unit read
 back 0x0202, both bytes 2 (probably circuit 1 and circuit 2, as the register's
