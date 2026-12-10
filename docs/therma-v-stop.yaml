@@ -1,40 +1,120 @@
 # Therma V stop: circuit 1 setpoint 20 °C (thermo off, and "off" for
-# AutoTemp_Heat_Circuit_1) and max compressor modulation 41 % at 17:30.
-# Needs the Max compressor modulation option; leave the second action out
-# without it. Explained in docs/automations.md. Paste it in Settings →
-# Automations & scenes → Create automation → ⋮ → Edit in YAML.
+# AutoTemp_Heat_Circuit_1) and max compressor modulation 41 %, later on colder
+# days: 17:30 at +3 °C outside or warmer, 19:30 at -3 °C or colder, linear in
+# between in steps of 15 minutes. At 15:00 it works the day's stop time out
+# from the outdoor temperature and writes it to a time helper, which AutoTemp
+# (wind-down, late ice stop, end of adjusting) and the status card read too.
+#
+# Needs a helper first: Settings → Devices & services → Helpers → Create
+# helper → Date and/or time → name "Therma V stop time", "Time" only (entity
+# input_datetime.therma_v_stop_time). Set it to 17:30 once by hand; from then
+# on this automation sets it every day at 15:00. Needs the Max compressor
+# modulation option for the second action; leave that out without it.
+# Explained in docs/automations.md. Paste it in Settings → Automations &
+# scenes → Create automation → ⋮ → Edit in YAML.
 alias: Therma V stop
 description: >-
-  Daily shutdown of the heat pump at 17:30. Sets the circuit 1 setpoint to
-  20 °C, the unit's lowest value with the backup heater off: with Inlet Water
-  Temp Control and a thermo on/off hysteresis of ±4 °C, the unit switches off
-  once the inlet is at 24 °C, which after a day of heating it always is, so the
-  compressor stops right away. 20 °C is also "off" for AutoTemp_Heat_Circuit_1,
-  so it stops adjusting at once, even when this runs before 17:00. Heating
+  Daily shutdown of the heat pump, later on colder days. At decide_at (15:00)
+  it sets the helper input_datetime.therma_v_stop_time from the outdoor
+  temperature: stop_warm (17:30) at outdoor_warm (+3 °C) or warmer, stop_cold
+  (19:30) at outdoor_cold (-3 °C) or colder, linear in between, rounded to 15
+  minutes. The outdoor temperature is the unit's own sensor, or the weather
+  entity's if the unit's is unavailable. At the helper's time it sets the
+  circuit 1 setpoint to 20 °C, the unit's lowest value with the backup heater
+  off: with Inlet Water Temp Control and a thermo on/off hysteresis of ±4 °C,
+  the unit switches off once the inlet is at 24 °C, which after a day of
+  heating it always is, so the compressor stops right away. 20 °C is also
+  "off" for AutoTemp_Heat_Circuit_1, so it stops adjusting at once. Heating
   stays switched on, so on a very cold night the unit restarts when the inlet
-  drops below 16 °C and heats until it is back at 24 °C (safety net against the
-  house cooling down too far). Also resets the max compressor modulation to
-  41 % (about 1,800 rpm on a 12 kW unit, the same COP as 42-45 % with less
+  drops below 16 °C and heats until it is back at 24 °C (safety net against
+  the house cooling down too far). Also resets the max compressor modulation
+  to 41 % (about 1,800 rpm on a 12 kW unit, the same COP as 42-45 % with less
   heat), in case it was changed by hand during the day, so a restart at night
-  and the next day run at 41 % too.
+  and the next day run at 41 % too. Backstop: at stop_latest (21:00) it stops
+  anyway if the setpoint is still above 20 °C (the helper missing or set by
+  hand to a later time).
 triggers:
+  # 15:00: work out today's stop time (before the earliest wind-down, which is
+  # an hour before the stop)
   - trigger: time
-    at: '17:30:00'
+    id: decide
+    at: '15:00:00'
+  # The stop itself, at the helper's time
+  - trigger: time
+    id: stop
+    at: input_datetime.therma_v_stop_time
+  # Backstop, in case the helper is missing or was set later by hand
+  - trigger: time
+    id: latest
+    at: '21:00:00'
 conditions: []
+variables:
+  stop_entity: input_datetime.therma_v_stop_time
+  # Stop time from the outdoor temperature: stop_warm at outdoor_warm or
+  # warmer, stop_cold at outdoor_cold or colder, linear in between, rounded to
+  # step_min. AutoTemp's late ice stop works down to -3 °C (late_ice_min_outdoor),
+  # so on colder days the later stop is what keeps the late defrosts worth it.
+  stop_warm: '17:30'
+  stop_cold: '19:30'
+  outdoor_warm: 3
+  outdoor_cold: -3
+  step_min: 15
+  setpoint_entity: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
+  off_setpoint: 20
+  outdoor: >-
+    {% set o = states('sensor.lg_therma_v_r290_outdoor_temperature') | float(none) %}
+    {{ o if o is number else state_attr('weather.forecast_home', 'temperature') | float(none) }}
+  stop_today: >-
+    {% set w = stop_warm.split(':') %}{% set c = stop_cold.split(':') %}
+    {% set wm = w[0] | int * 60 + w[1] | int %}{% set cm = c[0] | int * 60 + c[1] | int %}
+    {% if outdoor is number %}
+      {% set f = [ [ (outdoor - outdoor_cold) / (outdoor_warm - outdoor_cold), 0 ] | max, 1 ] | min %}
+    {% else %}
+      {% set f = 1 %}
+    {% endif %}
+    {% set m = ((cm + f * (wm - cm)) / step_min) | round(0) * step_min %}
+    {{ '%02d:%02d' | format((m // 60) | int, (m % 60) | int) }}
 actions:
-  - action: number.set_value
-    target:
-      entity_id: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
-    data:
-      value: 20
-  - action: number.set_value
-    target:
-      entity_id: number.lg_therma_v_r290_max_compressor_modulation
-    data:
-      value: 41
-  - action: logbook.log
-    data:
-      name: Therma V stop
-      entity_id: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
-      message: setpoint 20 °C (thermo off, AutoTemp off), max modulation 41 %
+  - choose:
+      # 15:00: today's stop time to the helper
+      - conditions:
+          - condition: trigger
+            id: decide
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: '{{ stop_entity }}'
+            data:
+              time: '{{ stop_today }}:00'
+          - action: logbook.log
+            data:
+              name: Therma V stop
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                stop today at {{ stop_today }} ({{ outdoor if outdoor is number else 'no outdoor temperature' }}{{ ' °C outside' if outdoor is number else ', the warm-day time' }})
+      # The stop (at the helper's time, or the backstop if still running)
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: stop
+              - condition: template
+                value_template: '{{ states(setpoint_entity) | float(0) > off_setpoint }}'
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: '{{ setpoint_entity }}'
+            data:
+              value: '{{ off_setpoint }}'
+          - action: number.set_value
+            target:
+              entity_id: number.lg_therma_v_r290_max_compressor_modulation
+            data:
+              value: 41
+          - action: logbook.log
+            data:
+              name: Therma V stop
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                setpoint 20 °C (thermo off, AutoTemp off), max modulation 41 %{{ ' (backstop at 21:00)' if trigger.id == 'latest' else '' }}
 mode: single
