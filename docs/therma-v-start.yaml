@@ -9,7 +9,8 @@ description: >-
   the compressor starts reliably. Once the compressor has run 1 minute,
   AutoTemp_Heat_Circuit_1 takes over: Inlet Water Temp Control and the setpoint
   straight to the target (37 °C at 0 °C outside to 32 °C at 15 °C), with
-  frost protection, thermo off guard and oil boost, until 17:00. The max
+  thermo off guard and oil boost, until 30 minutes before the stop (17:30, later
+  on colder days, see therma-v-stop.yaml). The max
   compressor modulation is not changed here; it stays at the 41 % set by the
   stop automation unless changed by hand.
 triggers:

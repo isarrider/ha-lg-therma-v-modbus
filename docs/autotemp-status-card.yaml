@@ -3,8 +3,11 @@
 # long, and the outdoor temperature below which ice can form on the coil (for
 # information only: AutoTemp leaves defrosts to the unit). Paste it as a card:
 # Edit dashboard → Add card → Manual. The values in the first two lines are
-# AutoTemp's (emergency_gap, the target curve, and late_from / stop_at of the
-# late ice stop); change them here too if you change them there. The frost point for the ice line comes from
+# AutoTemp's (emergency_gap, the target curve, and the late ice stop's and the
+# end of adjusting's minutes before the stop); change them here too if you
+# change them there. The stop time itself comes from the helper
+# input_datetime.therma_v_stop_time (set by the stop automation at 15:00,
+# later on colder days; 17:30 without it). The frost point for the ice line comes from
 # weather.forecast_home. The logbook card in docs/automations.md shows what
 # AutoTemp did and why.
 type: markdown
@@ -13,7 +16,11 @@ grid_options:
   rows: auto
 content: >-
   {% set emergency_gap = 3 %}
-  {% set late_from, stop_at = '16:45', '17:30' %}
+  {% set late_before, adjust_until_before = 45, 30 %}
+  {% set s = states('input_datetime.therma_v_stop_time')[:5] %}
+  {% set stop = today_at(s if s | length == 5 and s[2] == ':' else '17:30') %}
+  {% set stop_at = stop.strftime('%H:%M') %}
+  {% set late = stop - timedelta(minutes=late_before) <= now() < stop %}
   {% set target_cold, target_warm, outdoor_cold, outdoor_warm = 37, 32, 0, 15 %}
   {% set wt = state_attr('weather.forecast_home', 'temperature') | float(none) %}
   {% set rh = state_attr('weather.forecast_home', 'humidity') | float(none) %}
@@ -28,15 +35,14 @@ content: >-
   {# The late ice stop's threshold: 5 K up to 2,000 rpm, 7 K from 2,700 rpm #}
   {% set rpm = states('sensor.lg_therma_v_r290_compressor_speed') | float(0) %}
   {% set ice_thr = 5 + 2 * ([[(rpm - 2000) / 700, 0] | max, 1] | min) %}
-  {% set hhmm = now().strftime('%H:%M') %}
   <ha-icon icon="mdi:robot-outline"></ha-icon> AutoTemp:
   {% if is_state('automation.autotemp_heat_circuit_1', 'off') -%}
   disabled
   {%- elif sp <= 20 -%}
   off (setpoint {{ '%g' | format(sp) }} °C)
-  {%- elif hhmm >= stop_at -%}
-  done for today
-  {%- elif now().hour >= 17 -%}
+  {%- elif now() >= stop -%}
+  done for today (stopped at {{ stop_at }})
+  {%- elif now() >= stop - timedelta(minutes=adjust_until_before) -%}
   watching for late ice<br>until {{ stop_at }}: stops for today on ice (gap above {{ '%.1f' | format(ice_thr) }} K{% if coil is number and outdoor is number %}, now {{ '%.1f' | format(outdoor - coil) }} K{% endif %})
   {%- elif defrost and (defrost.state == 'on'
            or now() - defrost.last_changed < timedelta(minutes=5)) -%}
@@ -49,7 +55,7 @@ content: >-
   up to the target<br>setpoint {{ '%g' | format(sp) }} °C → {{ target }} °C within 5 min (colder outside)
   {%- else -%}
   {{ 'heating up' if inlet is number and inlet < sp - 1 else 'holding' }}<br>setpoint {{ '%g' | format(sp) }} °C (target {{ target }} °C), inlet {{ inlet }} °C · raises from {{ '%g' | format(sp + emergency_gap) }} °C
-  {%- if late_from <= hhmm < stop_at %} · stops on ice above {{ '%.1f' | format(ice_thr) }} K{% endif %}
+  {%- if late %} · stops on ice above {{ '%.1f' | format(ice_thr) }} K{% endif %} · stop at {{ stop_at }}
   {%- endif %}
 
   {%- macro dur(m) -%}{%- if m is number -%}{{ (m | round(0) | int) ~ ' min' if m < 120 else '%.1f h' | format(m / 60) }}{%- else -%}–{%- endif -%}{%- endmacro -%}

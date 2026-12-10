@@ -17,10 +17,17 @@
 # coil after the stop"): a defrost in the last ~45 minutes before the stop
 # automation costs about as much heat as the running after it brings, and ice
 # left at a stop melts by itself within an hour or two (the circulating water
-# warms the coil above 0 °C). So at wind_down_at a raised max compressor
-# modulation (60 % defrosts every ~50 minutes) goes back to
-# wind_down_modulation, and from late_from to stop_at ice on the coil stops the
-# heat pump for the day instead of letting it defrost.
+# warms the coil above 0 °C). So wind_down_before (60) minutes before the stop
+# a raised max compressor modulation (60 % defrosts every ~50 minutes) goes
+# back to wind_down_modulation, and from late_before (45) minutes before the
+# stop ice on the coil stops the heat pump for the day instead of letting it
+# defrost. AutoTemp stops adjusting adjust_until_before (30) minutes before
+# the stop.
+#
+# The stop time is read from the helper input_datetime.therma_v_stop_time,
+# which the stop automation (therma-v-stop.yaml) sets every day at 15:00, later
+# on colder days (17:30 at +3 °C, 19:30 at -3 °C); so all of the end of the day
+# moves with it. Without the helper, stop_default (17:30) is used.
 #
 # Every change of the setpoint is explained in one logbook line next to it
 # ("AutoTemp raised to 38 °C: inlet 40.1 °C, 3.1 K above, close to thermo
@@ -28,7 +35,9 @@
 # "On the dashboard").
 alias: AutoTemp_Heat_Circuit_1
 description: >
-  Until 17:00, while the compressor runs, not within 5 minutes after a
+  Until adjust_until_before (30) minutes before the stop (the time in
+  input_datetime.therma_v_stop_time, set by the stop automation; stop_default
+  without it), while the compressor runs, not within 5 minutes after a
   defrost, and only while the setpoint is above off_setpoint (setting the
   slider to off_setpoint or lower, by hand or by the stop automation, means
   off: AutoTemp then does nothing). Target: once the compressor has run 1
@@ -49,12 +58,13 @@ description: >
   boost_step (up to boost_ceiling) until the compressor has been at or above
   low_rpm for boost_hold_sec (at most boost_wait_min), then back to the
   setpoint from before the boost. Re-checks every 5 minutes. End of the day:
-  at wind_down_at a max compressor modulation above wind_down_above goes back
-  to wind_down_modulation; from late_from until stop_at, ice on the coil (coil
+  wind_down_before minutes before the stop a max compressor modulation above
+  wind_down_above goes back to wind_down_modulation; from late_before minutes
+  before the stop until the stop, ice on the coil (coil
   below late_ice_coil and the gap to the outdoor air above 5 K up to 2,000 rpm,
   rising to 7 K from 2,700 rpm, for 2 minutes) stops for today (setpoint to
   off_setpoint) instead of a defrost, at late_ice_min_outdoor or warmer; both
-  also act after 17:00. The unit's lowest heating setpoint is 20 °C (with the
+  also act after AutoTemp has stopped adjusting. The unit's lowest heating setpoint is 20 °C (with the
   backup heater off), hence off_setpoint 20.
 trigger_variables:
   # Entities
@@ -72,12 +82,16 @@ trigger_variables:
   down_gap: 1        # check the way down at once when inlet <= setpoint - down_gap for 5 minutes (else every 5 minutes)
   low_rpm: 1500      # oil boost after 55 minutes below this compressor speed
   off_setpoint: 20   # setpoint at or below this = off, AutoTemp does nothing
-  # End of the day (times as HH:MM; stop_at is the time of the stop automation)
-  wind_down_at: '16:30'     # a raised modulation goes back down at this time
+  # End of the day, in minutes before the stop. The stop time comes from the
+  # helper that the stop automation sets at 15:00 (later on colder days);
+  # stop_default (HH:MM) if the helper is missing or unavailable
+  stop_entity: input_datetime.therma_v_stop_time
+  stop_default: '17:30'
+  wind_down_before: 60      # a raised modulation goes back down this long before the stop
   wind_down_above: 45       # ... if it is above this (%)
   wind_down_modulation: 41  # ... to this (%), the day's setting
-  late_from: '16:45'        # ice from here until stop_at stops for the day
-  stop_at: '17:30'
+  late_before: 45           # ice from this long before the stop until the stop stops for the day
+  adjust_until_before: 30   # AutoTemp stops adjusting the setpoint this long before the stop
   late_ice_coil: 0.5        # ice only with the coil below this (°C)
   late_ice_min_outdoor: -3  # below this the coil may not melt after the stop: no late ice stop
 triggers:
@@ -103,10 +117,15 @@ triggers:
          states(speed_entity) | float(9999) < low_rpm }}
     for:
       minutes: 55
-  # End of the day: once at wind_down_at (true from then until midnight)
+  # End of the day: once wind_down_before minutes before the stop (true from
+  # then until midnight). The helper's state is HH:MM:SS; anything else (missing,
+  # unavailable) -> stop_default
   - trigger: template
     id: wind_down
-    value_template: "{{ now().strftime('%H:%M') >= wind_down_at }}"
+    value_template: >
+      {% set s = states(stop_entity)[:5] %}
+      {% set s = s if s | length == 5 and s[2] == ':' else stop_default %}
+      {{ now() >= today_at(s) - timedelta(minutes=wind_down_before) }}
   # Ice late in the day: the gap between the outdoor air and the coil is about
   # 3 K with a clean coil at 1,900 rpm and 4-5 K at 2,800 rpm, and grows as ice
   # blocks the fins, so the threshold rises with the speed: 5 K up to
@@ -118,9 +137,10 @@ triggers:
       {% set coil = states(coil_entity) | float(99) %}
       {% set out = states(outdoor_entity) | float(-99) %}
       {% set f = [ [ (rpm - 2000) / 700, 0 ] | max, 1 ] | min %}
-      {% set hhmm = now().strftime('%H:%M') %}
-      {{ late_from <= hhmm < stop_at and rpm > 0 and coil < late_ice_coil
-         and out - coil > 5 + 2 * f }}
+      {% set s = states(stop_entity)[:5] %}
+      {% set stop = today_at(s if s | length == 5 and s[2] == ':' else stop_default) %}
+      {{ stop - timedelta(minutes=late_before) <= now() < stop and rpm > 0
+         and coil < late_ice_coil and out - coil > 5 + 2 * f }}
     for:
       minutes: 2
   - trigger: state
@@ -143,11 +163,12 @@ conditions:
   - condition: state
     entity_id: binary_sensor.lg_therma_v_r290_compressor
     state: 'on'
-  # Until 17:00; the two end-of-day rules until stop_at
+  # Until adjust_until (30 minutes before the stop); the two end-of-day rules
+  # until the stop
   - condition: or
     conditions:
-      - condition: time
-        before: '17:00:00'
+      - condition: template
+        value_template: "{{ now().strftime('%H:%M') < adjust_until }}"
       - condition: trigger
         id:
           - wind_down
@@ -197,7 +218,7 @@ actions:
       #     the ice melts by itself. Not below late_ice_min_outdoor, where it
       #     might not: then only a logbook line, and the unit defrosts as usual
       #     (this branch takes the late_ice run either way, so no other rule acts
-      #     on it after 17:00).
+      #     on it after adjust_until).
       - conditions:
           - condition: trigger
             id: late_ice
@@ -442,6 +463,12 @@ variables:
   inlet: '{{ states(inlet_entity) | float(none) }}'
   setpoint: '{{ states(setpoint_entity) | float(none) }}'
   outdoor: '{{ states(outdoor_entity) | float(none) }}'
+  # Today's stop (HH:MM) from the helper, and the end of adjusting
+  stop_at: >-
+    {% set s = states(stop_entity)[:5] %}
+    {{ s if s | length == 5 and s[2] == ':' else stop_default }}
+  adjust_until: >-
+    {{ (today_at(stop_at) - timedelta(minutes=adjust_until_before)).strftime('%H:%M') }}
   target: |
     {% if outdoor is number %}
       {% set f = (outdoor - outdoor_cold) / (outdoor_warm - outdoor_cold) %}
