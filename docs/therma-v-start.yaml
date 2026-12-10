@@ -1,21 +1,75 @@
-# Therma V start (warm-up): heating on, outlet control, 60 °C at 08:30.
-# AutoTemp_Heat_Circuit_1 (autotemp-heat-circuit-1.yaml) takes over 1 minute
-# after the compressor starts. Explained in docs/automations.md. Paste it in
-# Settings → Automations & scenes → Create automation → ⋮ → Edit in YAML.
+# Therma V start (warm-up): heating on, outlet control, 60 °C, earlier on
+# colder days: 08:30 at +3 °C or warmer, an hour earlier per 3 K colder, 06:30
+# at -3 °C or colder (in 15-minute steps). Running longer at the same speed
+# gives the house more heat on cold days at the normal COP, where a higher
+# max compressor modulation would cost about 5 % efficiency and twice the
+# defrosts (docs/automations.md, "Start"). AutoTemp_Heat_Circuit_1
+# (autotemp-heat-circuit-1.yaml) takes over 1 minute after the compressor
+# starts. Paste it in Settings → Automations & scenes → Create automation → ⋮ →
+# Edit in YAML.
 alias: Therma V start
 description: >-
-  Daily start of the heat pump at 08:30. Switches heating on, sets the control
+  Daily start of the heat pump, earlier when it is colder: at start_warm
+  (08:30) when it is outdoor_warm (+3 °C) or warmer, at start_cold (06:30) when
+  it is outdoor_cold (-3 °C) or colder, linear in between, rounded down to 15
+  minutes. Checks every 5 minutes from earliest (06:00) until 5 minutes after
+  start_warm, once a day, and only while the circuit 1 setpoint is at
+  off_setpoint (20 °C) or below, so a start by hand is left alone. The outdoor
+  temperature comes from the weather entity: the unit's own sensor reads 1-3 K
+  high while the compressor is off. Switches heating on, sets the control
   method to Outlet Water Temp Control and the circuit 1 setpoint to 60 °C, so
   the compressor starts reliably. Once the compressor has run 1 minute,
-  AutoTemp_Heat_Circuit_1 takes over: Inlet Water Temp Control and the setpoint
-  straight to the target (37 °C at 0 °C outside to 32 °C at 15 °C), with
-  frost protection, thermo off guard and oil boost, until 17:00. The max
-  compressor modulation is not changed here; it stays at the 41 % set by the
-  stop automation unless changed by hand.
+  AutoTemp_Heat_Circuit_1 takes over. The max compressor modulation is not
+  changed here; it stays at the 41 % set by the stop automation unless changed
+  by hand.
 triggers:
-  - trigger: time
-    at: '08:30:00'
-conditions: []
+  - trigger: time_pattern
+    minutes: /5
+variables:
+  # The start time over the outdoor temperature (times as HH:MM)
+  start_warm: '08:30'   # at outdoor_warm or warmer
+  start_cold: '06:30'   # at outdoor_cold or colder
+  outdoor_warm: 3
+  outdoor_cold: -3
+  earliest: '06:00'     # no check before this
+  off_setpoint: 20      # the stop automation's setpoint: at or below = not started
+  weather_entity: weather.forecast_home
+  setpoint_entity: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
+  # Weather entity first; the unit's sensor (high while off) only as fallback
+  outdoor: >-
+    {% set w = state_attr(weather_entity, 'temperature') | float(none) %}
+    {{ w if w is number else states('sensor.lg_therma_v_r290_outdoor_temperature') | float(none) }}
+  # Minutes after midnight of start_warm and start_cold, interpolated, rounded
+  # down to 15 minutes; start_warm when there is no outdoor temperature
+  start_min: >-
+    {% set w = (start_warm[:2] | int) * 60 + (start_warm[3:] | int) %}
+    {% set c = (start_cold[:2] | int) * 60 + (start_cold[3:] | int) %}
+    {% if outdoor is number %}
+      {% set f = [[(outdoor - outdoor_cold) / (outdoor_warm - outdoor_cold), 0] | max, 1] | min %}
+      {{ ((c + f * (w - c)) // 15 * 15) | int }}
+    {% else %}
+      {{ w }}
+    {% endif %}
+  start_at: "{{ '%02d:%02d' | format(start_min // 60, start_min % 60) }}"
+conditions:
+  # Between earliest and 5 minutes after start_warm
+  - condition: template
+    value_template: >-
+      {% set m = now().hour * 60 + now().minute %}
+      {% set e = (earliest[:2] | int) * 60 + (earliest[3:] | int) %}
+      {% set w = (start_warm[:2] | int) * 60 + (start_warm[3:] | int) %}
+      {{ e <= m <= w + 5 }}
+  # Once a day: not yet run today
+  - condition: template
+    value_template: >-
+      {% set last = this.attributes.last_triggered %}
+      {{ last is none or as_local(last).date() < now().date() }}
+  # Not started yet (by hand or otherwise)
+  - condition: template
+    value_template: '{{ states(setpoint_entity) | float(0) <= off_setpoint }}'
+  # The start time for today's temperature is reached
+  - condition: template
+    value_template: '{{ now().hour * 60 + now().minute >= start_min | int }}'
 actions:
   - action: switch.turn_on
     target:
@@ -27,12 +81,14 @@ actions:
       option: Outlet Water Temp Control
   - action: number.set_value
     target:
-      entity_id: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
+      entity_id: '{{ setpoint_entity }}'
     data:
       value: 60
   - action: logbook.log
     data:
       name: Therma V start
-      entity_id: number.lg_therma_v_r290_target_temperature_circuit_1_radiators
-      message: heating on, outlet control, 60 °C
+      entity_id: '{{ setpoint_entity }}'
+      message: >-
+        heating on, outlet control, 60 °C (start {{ start_at }} at
+        {{ outdoor }} °C outside)
 mode: single
