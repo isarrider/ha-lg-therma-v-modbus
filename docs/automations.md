@@ -4,8 +4,8 @@ Three automations, each in its own file, that run circuit 1 (radiators) through 
 
 | Time | Automation | What happens |
 |---|---|---|
-| 08:30 | [Start](#start-0830) | Heating on, outlet control, 60 °C: the compressor starts reliably |
-| ~08:31 | [AutoTemp](#autotemp) (target) | Once the compressor has run 1 minute: inlet control, setpoint straight to the target (37 °C at 0 °C outside to 32 °C at 15 °C) |
+| 06:30–08:30 | [Start](#start-06300830-earlier-when-colder) | Heating on, outlet control, 60 °C: the compressor starts reliably. 08:30 at +3 °C or warmer, an hour earlier per 3 K colder, 06:30 at −3 °C or colder |
+| a minute later | [AutoTemp](#autotemp) (target) | Once the compressor has run 1 minute: inlet control, setpoint straight to the target (37 °C at 0 °C outside to 32 °C at 15 °C) |
 | until 17:00 | [AutoTemp](#autotemp) | The unit heats at the max compressor modulation until the water is at the target, then holds it on its own; defrosts are left to the unit; a thermo off guard and the oil boost as needed |
 | 16:30 | [AutoTemp](#autotemp) (wind-down) | A max compressor modulation above 45 % goes back to 41 % |
 | 16:45–17:30 | [AutoTemp](#autotemp) (late ice stop) | Ice on the coil stops the heat pump for the day instead of a defrost |
@@ -14,7 +14,7 @@ Three automations, each in its own file, that run circuit 1 (radiators) through 
 
 They were written for a 12 kW unit and were **tested** on it in the week of 23–29 November 2026 ([results](cop-efficiency.md#test-week-2429-november)); why they look like this is in [cop-efficiency.md](cop-efficiency.md) (faster is more efficient up to about 1,800 rpm) and [findings.md](findings.md#a-cold-coil-is-not-yet-ice) (a cold coil is not yet ice). The [earlier version](#the-earlier-version) held the compressor back and is described at the end.
 
-Entity ids are the defaults (`…lg_therma_v_r290_…`); if you renamed yours, adjust them. The stop automation needs the *Max compressor modulation* option; leave its second action out without it. The start and stop times can be changed freely: AutoTemp takes over 1 minute after the compressor starts, whenever that is (before 17:00), and stops as soon as the setpoint is at 20 °C.
+Entity ids are the defaults (`…lg_therma_v_r290_…`); if you renamed yours, adjust them. The stop automation needs the *Max compressor modulation* option; leave its second action out without it. The start times (`start_warm`, `start_cold` and their temperatures in the start automation) and the stop time can be changed freely: AutoTemp takes over 1 minute after the compressor starts, whenever that is (before 17:00), and stops as soon as the setpoint is at 20 °C.
 
 **To use them:** open the file, copy its content, then *Settings → Automations & scenes → Create automation → Create new automation → ⋮ → Edit in YAML*, paste, *Save*.
 
@@ -28,11 +28,27 @@ AutoTemp is tuned for **±4 °C**: its thermo off guard raises the setpoint once
 
 The lowest heating setpoint the unit accepts is **20 °C** with the backup heater switched off; lower values are stored as 20 °C. AutoTemp therefore uses 20 °C as "off": it sets 20 °C only to stop for the day (after sunset when warm, or for late ice).
 
-## Start (08:30)
+## Start (06:30–08:30, earlier when colder)
 
 The YAML is its own file: [therma-v-start.yaml](therma-v-start.yaml).
 
-It switches heating on, sets **outlet control** and the circuit 1 setpoint to 60 °C, so the compressor starts reliably. The time is in its trigger (`at: '08:30:00'`).
+It switches heating on, sets **outlet control** and the circuit 1 setpoint to 60 °C, so the compressor starts reliably.
+
+**When:** the colder it is, the earlier. `start_warm` (08:30) at `outdoor_warm` (+3 °C) or warmer, `start_cold` (06:30) at `outdoor_cold` (−3 °C) or colder, linear in between and rounded down to 15 minutes:
+
+| Outside | Start |
+|---|---|
+| +3 °C or warmer | 08:30 |
+| +1.5 °C | 08:00 |
+| 0 °C | 07:30 |
+| −1 °C | 07:00 |
+| −3 °C or colder | 06:30 |
+
+Why longer rather than faster: at the cap all day, the run time and the max compressor modulation decide how much heat the house gets. An hour more at 41 % gives about 5–6 kWh of heat at the normal COP; a higher modulation gives the heat faster but costs about 0.2 COP (more lift) and, around 0 °C, twice the defrosts at 60 % ([findings.md](findings.md#december-60--defrosts-and-the-coil-after-the-stop)).
+
+- **Outdoor temperature from the weather entity** (`weather.forecast_home`): before the start the unit's own sensor sits in still air and reads 1–3 K high. Without the weather entity it falls back to the unit's sensor, without both it starts at `start_warm`.
+- It checks every 5 minutes from `earliest` (06:00) until 5 minutes after `start_warm`, **once a day**, and only while the setpoint is at 20 °C or below: a start by hand is left alone, and a stop during the day (late ice, after sunset, by hand) is not undone.
+- The logbook line says when and why: *heating on, outlet control, 60 °C (start 07:30 at 0.0 °C outside)*.
 
 The start must set **outlet control**: AutoTemp takes over from there (it switches to inlet control itself).
 
@@ -71,7 +87,7 @@ All three automations explain every change of the setpoint in one line in Home A
 
 | Automation | Example line in the logbook |
 |---|---|
-| Start | *Therma V start* heating on, outlet control, 60 °C |
+| Start | *Therma V start* heating on, outlet control, 60 °C (start 07:30 at 0.0 °C outside) |
 | AutoTemp, target | *AutoTemp* target: inlet control, 37 °C (outdoor −2.0 °C, inlet 18.4 °C) |
 | AutoTemp, up to the target | *AutoTemp* up to the target, 37 °C (outdoor −1.0 °C, inlet 33.0 °C) |
 | AutoTemp, thermo off guard | *AutoTemp* raised to 38 °C: inlet 40.1 °C, 3.1 K above, close to thermo off · lowered to 37 °C (target 37 °C, inlet 36.8 °C) · after sunset: warm after sunset: stop for today, 20 °C (inlet 39.2 °C, 3.2 K above, close to thermo off) |
