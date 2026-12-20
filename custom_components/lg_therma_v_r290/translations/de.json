@@ -66,7 +66,7 @@
               "compressor_modulation_limit": "Einschalten"
             },
             "data_description": {
-              "compressor_modulation_limit": "Legt an:\n\n- **Max. Verdichtermodulation** — Regler 40–100 % (Holding 40024). Wie weit der Verdichter modulieren darf; leer, solange keine Begrenzung gesetzt ist."
+              "compressor_modulation_limit": "Legt an:\n\n- **Max. Verdichtermodulation** — Regler 40–100 % (Holding 40024). Wie weit der Verdichter modulieren darf; leer, solange keine Begrenzung gesetzt ist. Ein Wert schaltet die Begrenzung ein.\n- **Begrenzung der Verdichtermodulation** — Schalter. Aus schreibt 0 (keine Begrenzung, die Werkseinstellung); Ein schreibt die letzte Begrenzung wieder."
             }
           },
           "power_limit": {
@@ -186,7 +186,7 @@
               "compressor_modulation_limit": "Einschalten"
             },
             "data_description": {
-              "compressor_modulation_limit": "Legt an:\n\n- **Max. Verdichtermodulation** — Regler 40–100 % (Holding 40024). Wie weit der Verdichter modulieren darf; leer, solange keine Begrenzung gesetzt ist."
+              "compressor_modulation_limit": "Legt an:\n\n- **Max. Verdichtermodulation** — Regler 40–100 % (Holding 40024). Wie weit der Verdichter modulieren darf; leer, solange keine Begrenzung gesetzt ist. Ein Wert schaltet die Begrenzung ein.\n- **Begrenzung der Verdichtermodulation** — Schalter. Aus schreibt 0 (keine Begrenzung, die Werkseinstellung); Ein schreibt die letzte Begrenzung wieder."
             }
           },
           "power_limit": {
@@ -596,6 +596,9 @@
       },
       "power_limit": {
         "name": "Leistungsbegrenzung"
+      },
+      "compressor_modulation_limit": {
+        "name": "Begrenzung der Verdichtermodulation"
       }
     }
   },

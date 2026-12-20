@@ -42,6 +42,7 @@ async def test_entities_without_options(hass, unit) -> None:
         "number.lg_therma_v_r290_max_compressor_modulation",
         "number.lg_therma_v_r290_max_electrical_power",
         "switch.lg_therma_v_r290_power_limit",
+        "switch.lg_therma_v_r290_compressor_modulation_limit",
         "button.lg_therma_v_r290_start_emergency_operation",
         "sensor.lg_therma_v_r290_experimental_input_30015",
         "sensor.lg_therma_v_r290_poll_duration",
@@ -81,6 +82,7 @@ async def test_all_options_create_their_entities(hass, unit) -> None:
         "number.lg_therma_v_r290_max_compressor_modulation",
         "number.lg_therma_v_r290_max_electrical_power",
         "switch.lg_therma_v_r290_power_limit",
+        "switch.lg_therma_v_r290_compressor_modulation_limit",
         "button.lg_therma_v_r290_start_emergency_operation",
         "sensor.lg_therma_v_r290_experimental_input_30015",
         "sensor.lg_therma_v_r290_poll_duration",
@@ -89,7 +91,7 @@ async def test_all_options_create_their_entities(hass, unit) -> None:
         "sensor.lg_therma_v_r290_last_modbus_error",
     ):
         assert entity_id in entities, entity_id
-    assert len(entities) == 118
+    assert len(entities) == 119
 
 
 async def test_writes_reach_the_unit(hass, unit) -> None:

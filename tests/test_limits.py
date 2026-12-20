@@ -90,3 +90,20 @@ def test_not_an_experimental_register() -> None:
     for kind, start, count in experimental.EXPERIMENTAL_BLOCKS:
         if kind == "holding":
             assert not start <= limits.MODULATION_LIMIT_REGISTER < start + count
+
+
+def test_is_active_only_for_a_set_limit() -> None:
+    assert limits.is_active(None) is None
+    assert limits.is_active(0) is False
+    assert limits.is_active(41) is True
+    assert limits.is_active(100) is True
+
+
+def test_switch_on_default_caps_nothing() -> None:
+    """With no earlier limit, "on" writes 100 %, never a throttling value."""
+    assert limits.MODULATION_LIMIT_ON_DEFAULT == 100
+    assert limits.encode(limits.MODULATION_LIMIT_ON_DEFAULT) == 100
+
+
+def test_switch_key_follows_the_naming_rules() -> None:
+    assert limits.KEY_COMPRESSOR_MODULATION_LIMIT == "compressor_modulation_limit"
