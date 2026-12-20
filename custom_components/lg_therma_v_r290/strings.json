@@ -66,7 +66,7 @@
               "compressor_modulation_limit": "Switch on"
             },
             "data_description": {
-              "compressor_modulation_limit": "Adds:\n\n- **Max Compressor Modulation** — slider 40–100 % (holding 40024). How far the compressor may modulate; empty while no limit is set."
+              "compressor_modulation_limit": "Adds:\n\n- **Max Compressor Modulation** — slider 40–100 % (holding 40024). How far the compressor may modulate; empty while no limit is set. Setting it switches the limit on.\n- **Compressor Modulation Limit** — switch. Off writes 0 (no limit, the unit's default); on writes the last limit again."
             }
           },
           "power_limit": {
@@ -186,7 +186,7 @@
               "compressor_modulation_limit": "Switch on"
             },
             "data_description": {
-              "compressor_modulation_limit": "Adds:\n\n- **Max Compressor Modulation** — slider 40–100 % (holding 40024). How far the compressor may modulate; empty while no limit is set."
+              "compressor_modulation_limit": "Adds:\n\n- **Max Compressor Modulation** — slider 40–100 % (holding 40024). How far the compressor may modulate; empty while no limit is set. Setting it switches the limit on.\n- **Compressor Modulation Limit** — switch. Off writes 0 (no limit, the unit's default); on writes the last limit again."
             }
           },
           "power_limit": {
@@ -596,6 +596,9 @@
       },
       "power_limit": {
         "name": "Power Limit"
+      },
+      "compressor_modulation_limit": {
+        "name": "Compressor Modulation Limit"
       }
     }
   },

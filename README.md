@@ -481,9 +481,16 @@ binary sensors to see the status.
 
 Switch on **Compressor modulation limit** in the integration's options. Holding register 23 (40024) caps how far the compressor may modulate, in percent: 40–100 sets a limit, 0 means no limit is set. It is not in the manual's table and not every unit serves it — the 9 kW unit in [docs/register-scan.md](docs/register-scan.md) does not answer on it, a 12 kW unit does.
 
+| Entity | What it does |
+|---|---|
+| `number.lg_therma_v_r290_max_compressor_modulation` | The limit, 40–100 %. Setting it also switches the limit on |
+| `switch.lg_therma_v_r290_compressor_modulation_limit` | **Off writes 0** (no limit, the unit's default). **On** writes the last limit again (attribute `last_limit`, kept across restarts), or 100 % if none is known |
+
 - Writable **only while the option is on**; with it off the integration refuses every write to register 23.
-- Every write is clamped to 40–100 % and read back, so the slider shows what the unit stored.
-- While the unit reports 0 (no limit), the slider shows *unknown*; the attributes `register_value` and `limit_active` show the raw state.
+- The slider clamps every write to 40–100 % and refreshes, so it shows what the unit stored; it can never write 0.
+- **Only the switch writes 0.** Before it, the only way back to "no limit" was to unplug the control box for a few minutes ([#166](https://github.com/isarrider/ha-lg-therma-v-modbus/issues/166)): once any limit is set, the control box shows *Capacity Control* until then. The switch reads its write back and reports an error if the unit did not keep it, because the unit acknowledges writes it then drops (a setpoint on 12 December 2026).
+- **Why you might want it off:** reported on Photovoltaikforum, not confirmed: while a limit is set, *Silent Mode* no longer slows the outdoor fan down, which would make it louder and cost COP at part load. On a 12 kW unit no difference in fan noise could be heard with Silent Mode on, limit set or not (20 December 2026). The fan speed is not readable over Modbus, so this can only be checked by ear or with a sound meter.
+- While the unit reports 0 (no limit), the slider shows *unknown* and the switch is off; the slider's attributes `register_value` and `limit_active` show the raw state.
 - A unit that does not answer leaves the slider unavailable, with the same back-off as the energy registers. Switching the option off removes the entity.
 - What a percentage means in speed, read on a 12 kW unit at the cap: 41 % → 1,800 rpm, 42 % → 1,860 rpm, 45 % → 1,980 rpm at 3 °C outside with the water at 30–35 °C (23 November 2026); 41 % → 1,860–1,920 rpm and 42 % → 1,980 rpm at −1.5 °C with the water at about 20 °C (24 November). So the percentage caps a speed limit the unit sets itself from the conditions; it is not a fixed speed. Not linear either; above about 1,800 rpm the real COP rises only by about 1 % per 100 rpm ([docs/cop-efficiency.md](docs/cop-efficiency.md#first-day-max-modulation-4045--without-the-morning-ramp)).
 
