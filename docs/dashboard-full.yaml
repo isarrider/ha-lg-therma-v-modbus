@@ -98,6 +98,31 @@ views:
                 row:
                   entity: number.lg_therma_v_r290_max_compressor_modulation
                   name: Max Compressor Modulation
+              # Quick settings: 41 % is the efficient setting found on a 12 kW
+              # (docs/cop-efficiency.md), 100 % caps nothing in practice. Each
+              # writes the limit and so also switches it on.
+              - type: buttons
+                entities:
+                  - entity: number.lg_therma_v_r290_max_compressor_modulation
+                    name: 41 %
+                    icon: mdi:speedometer-slow
+                    tap_action:
+                      action: perform-action
+                      perform_action: number.set_value
+                      target:
+                        entity_id: number.lg_therma_v_r290_max_compressor_modulation
+                      data:
+                        value: 41
+                  - entity: number.lg_therma_v_r290_max_compressor_modulation
+                    name: 100 %
+                    icon: mdi:speedometer
+                    tap_action:
+                      action: perform-action
+                      perform_action: number.set_value
+                      target:
+                        entity_id: number.lg_therma_v_r290_max_compressor_modulation
+                      data:
+                        value: 100
               - entity: binary_sensor.lg_therma_v_r290_compressor
                 name: Compressor
               - entity: switch.lg_therma_v_r290_silent_mode

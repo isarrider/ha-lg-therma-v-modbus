@@ -195,7 +195,7 @@ Most of it needs options switched on in *Configure → Options*; without them th
 |---|---|
 | Energy registers | the power graph (*Electrical (reads high)*, *Thermal (reported)*), *Electrical today (unit, reads high)*, *Heat today (unit)*, the table of power, energy and COP below them, *Energy per day*, *Demand vs supply* |
 | Compressor statistics | *Compressor Average Speed*, the table of starts, run time, defrosts, defrost time and defrost energy (today and total) with when the last run and the last defrost were and how long they lasted, *Starts and defrosts per day* |
-| Compressor modulation limit | *Compressor Modulation Limit* (switch) and *Max Compressor Modulation* (slider, shown only while the switch is on) |
+| Compressor modulation limit | *Compressor Modulation Limit* (switch), *Max Compressor Modulation* (slider, shown only while the switch is on) and the *41 %* / *100 %* buttons (each sets the limit and so switches it on) |
 | Power limit | *Power Limit* and *Max Electrical Power* (slider, shown only while the limit is on) |
 | Poll statistics | *Poll Duration*, *Bus Load*, *Modbus Errors*, *Last Modbus Error*, *Last error at* (only shown after an error), *Counting since* |
 | Experimental registers | the *Experimental registers* section |
