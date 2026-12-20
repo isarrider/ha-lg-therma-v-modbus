@@ -87,8 +87,17 @@ views:
                 name: Compressor Speed
               - entity: sensor.lg_therma_v_r290_compressor_average_speed
                 name: Compressor Average Speed
-              - entity: number.lg_therma_v_r290_max_compressor_modulation
-                name: Max Compressor Modulation
+              - entity: switch.lg_therma_v_r290_compressor_modulation_limit
+                name: Compressor Modulation Limit
+              # The slider only while a limit is set; off means no limit (0)
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: switch.lg_therma_v_r290_compressor_modulation_limit
+                    state: 'on'
+                row:
+                  entity: number.lg_therma_v_r290_max_compressor_modulation
+                  name: Max Compressor Modulation
               - entity: binary_sensor.lg_therma_v_r290_compressor
                 name: Compressor
               - entity: switch.lg_therma_v_r290_silent_mode
@@ -97,8 +106,15 @@ views:
                 name: Silent mode (status)
               - entity: switch.lg_therma_v_r290_power_limit
                 name: Power Limit
-              - entity: number.lg_therma_v_r290_max_electrical_power
-                name: Max Electrical Power
+              # The kW slider only while the power limit is on
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: switch.lg_therma_v_r290_power_limit
+                    state: 'on'
+                row:
+                  entity: number.lg_therma_v_r290_max_electrical_power
+                  name: Max Electrical Power
           # Starts, run time and defrosts: today and in total (option:
           # Compressor statistics; today comes from the sensors' today attribute)
           - type: markdown
