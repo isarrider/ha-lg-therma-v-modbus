@@ -24,6 +24,7 @@ can be compared with a calibrated reading.
 - [Heat goes negative during a defrost](#heat-goes-negative-during-a-defrost)
 - [A cold coil is not yet ice](#a-cold-coil-is-not-yet-ice)
 - [The electrical figures run high](#the-electrical-figures-run-high)
+- [Silent Mode and the modulation limit](#silent-mode-and-the-modulation-limit)
 - [Control method 514 is Room Air](#control-method-514-is-room-air)
 - [Heating setpoints below 20 °C are not accepted](#heating-setpoints-below-20-c-are-not-accepted)
 - [Inputs without a sensor send 64887](#inputs-without-a-sensor-send-64887)
@@ -384,6 +385,58 @@ and it rises with load, which is why the factor per day grows with the speed
 (0.71 at November's speeds, 0.75 at 1,800–2,000 rpm) and why a straight line
 with an offset (0.94 × unit − 355 W) fits the running compressor. Not checked
 on this unit: the house meter here gives only real power.
+
+## Silent Mode and the modulation limit
+
+Tried on 21 December 2026 at 5.7–7 °C outside, with the inlet setpoint at
+42–45 °C and the *Compressor Modulation Limit* switch from 2.3.4. A first
+look, not yet a test: each setting ran only 8–20 minutes. The fan speed is not
+readable over Modbus; it shows by ear and in the coil, which runs colder
+against the air when the fan is slower.
+
+| Time | Order | Silent Mode |
+|---|---|---|
+| 11:12, 13:04 | Limit off (0), then Silent Mode on | Stays on. The fan audibly slows down |
+| 11:25 | Limit set (62 %), then Silent Mode on | **Switched itself back off after 47 s** |
+| 13:24 | Silent Mode already on, then limit 62 % | Stayed on (until switched off by hand at 13:36) |
+
+*Silent Mode* (`binary_sensor`) always followed the switch within the same
+second; when the unit refused, both went back to off together.
+
+- **Switching Silent Mode on is refused while a modulation limit is set.**
+  With the limit at 0 it is accepted. This matches a report on
+  Photovoltaikforum that a limit and Silent Mode do not go together.
+- **Setting a limit while Silent Mode is on did not throw it out** in 12
+  minutes. Whether the fan stayed slow then is not clear yet: the coil ran
+  close to the air (3.3 K), but the compressor was also slow (1,680 rpm).
+- **It takes about 7 minutes to act.** At 13:04 the unit's power stayed at
+  2.6–2.8 kW until 13:11 and dropped to 2.0 kW at 13:12. The first try at
+  11:12 was switched off after 8 minutes, before it had acted; without a limit
+  the compressor meanwhile ran up to 3,240 rpm.
+- **When it acts, the fan slows down:** at the same compressor speed
+  (2,100 against 2,130 rpm) the coil was 5.0 K below the air instead of 4.0 K,
+  the low pressure 3.73 instead of 3.99 bar, and the real power about 250 W
+  lower (1.97 against 2.22 kW, [corrected figures](#the-electrical-figures-run-high)).
+- **COP: open.** Calculated, 3.4 with Silent Mode against 4.0 without; but the
+  flow fell from 17.9 to 13.6 L/min at the same time, and the heat figure reads
+  high at higher flow ([60 % against 41 %](#60--against-41-)). Corrected for
+  that, both may be about the same.
+
+For automations: to use Silent Mode, take the limit off first, switch Silent
+Mode on, and only then set the limit again if wanted. Whether the fan then
+stays slow is the next thing to check.
+
+**Still to test, on a mild day (6 °C or warmer), each step at least 1.5 hours
+with the same setpoint, counted from when Silent Mode acts (about 7 minutes):**
+
+| Step | Limit | Silent Mode | Shows |
+|---|---|---|---|
+| 1 | 41 % | off | The baseline |
+| 2 | off (0) | on | Fan, power, heat and COP in Silent Mode |
+| 3 | 41 %, set after Silent Mode is on | on | Whether the fan stays slow with the limit back |
+
+Watch the flow: if it changes between the steps, the heat figures are not
+comparable.
 
 ## Control method 514 is Room Air
 
