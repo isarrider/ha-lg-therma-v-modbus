@@ -388,69 +388,37 @@ on this unit: the house meter here gives only real power.
 
 ## Silent Mode and the modulation limit
 
-Tried on 21 December 2026 at 5.7–7 °C outside, with the inlet setpoint at
-42–45 °C and the *Compressor Modulation Limit* switch from 2.3.4. A first
-look, not yet a test: each setting ran only 8–20 minutes. The fan speed is not
-readable over Modbus; it shows by ear and in the coil, which runs colder
-against the air when the fan is slower.
+Tried on 21 December 2026 at 5.7–7 °C outside, with the *Compressor Modulation
+Limit* switch from 2.3.4.
 
-| Time | Order | Silent Mode |
+**With the modulation limit off (0), Silent Mode works:** switched on, the
+outdoor fan audibly slows down. The fan speed is not readable over Modbus, so
+this is by ear; the data agrees: at the same compressor speed (2,100 against
+2,130 rpm) the coil ran 5.0 K below the air instead of 4.0 K, which is what a
+slower fan does.
+
+Not known yet:
+
+- whether Silent Mode also slows the fan while a limit is set, or with a
+  limit set after Silent Mode was switched on;
+- what it does to the COP. The water pump on *Optimal Flow Rate* (LG's
+  default) lowers the flow with the load, and the heat figure depends on the
+  flow ([60 % against 41 %](#60--against-41-)), so the short steps of 21
+  December cannot be compared.
+
+**Still to test on a mild day (6 °C or warmer)**, each step at least 1.5 hours
+with the same setpoint, ideally with the pump on a fixed flow:
+
+| Step | Limit | Silent Mode |
 |---|---|---|
-| 11:12, 13:04 | Limit off (0), then Silent Mode on | Stays on. The fan audibly slows down |
-| 11:25 | Limit set (62 %), then Silent Mode on | **Switched itself back off after 47 s** |
-| 13:24 | Silent Mode already on, then limit 62 % | Stayed on (until switched off by hand at 13:36) |
+| 1 | 41 % | off |
+| 2 | off (0) | on |
+| 3 | 41 % | on |
 
-*Silent Mode* (`binary_sensor`) always followed the switch within the same
-second; when the unit refused, both went back to off together.
-
-- **Switching Silent Mode on is refused while a modulation limit is set.**
-  With the limit at 0 it is accepted. This matches a report on
-  Photovoltaikforum that a limit and Silent Mode do not go together.
-- **Setting a limit while Silent Mode is on did not throw it out** in 12
-  minutes. Whether the fan stayed slow then is not clear yet: the coil ran
-  close to the air (3.3 K), but the compressor was also slow (1,680 rpm).
-- **The fan slows down at once, the compressor later.** The fan could be
-  heard slowing down right after switching. The unit's power, though, stayed
-  at 2.6–2.8 kW from 13:04 until 13:11 and only dropped to 2.0 kW at 13:12, so
-  the compressor follows about 7 minutes later. During the first try (11:12,
-  switched off after 8 minutes) it never did: without a limit the compressor
-  meanwhile ran up to 3,240 rpm.
-- **When it acts, the fan slows down:** at the same compressor speed
-  (2,100 against 2,130 rpm) the coil was 5.0 K below the air instead of 4.0 K,
-  the low pressure 3.73 instead of 3.99 bar, and the real power about 250 W
-  lower (1.97 against 2.22 kW, [corrected figures](#the-electrical-figures-run-high)).
-- **COP: open.** Calculated, 3.4 with Silent Mode against 4.0 without; but the
-  flow fell from 17.9 to 13.6 L/min at the same time, and the heat figure reads
-  high at higher flow ([60 % against 41 %](#60--against-41-)). Corrected for
-  that, both may be about the same.
-
-For automations: to use Silent Mode, take the limit off first, switch Silent
-Mode on, and only then set the limit again if wanted. Whether the fan then
-stays slow is the next thing to check.
-
-**Still to test, on a mild day (6 °C or warmer), each step at least 1.5 hours
-with the same setpoint, counted from about 10 minutes after switching, once
-the compressor has followed:**
-
-| Step | Limit | Silent Mode | Shows |
-|---|---|---|---|
-| 1 | 41 % | off | The baseline |
-| 2 | off (0) | on | Fan, power, heat and COP in Silent Mode |
-| 3 | 41 %, set after Silent Mode is on | on | Whether the fan stays slow with the limit back |
-
-Watch the flow: if it changes between the steps, the heat figures are not
-comparable. With the pump on *Optimal Flow Rate* (LG's default) the flow
-follows the load, so less heat in Silent Mode also means less flow; a fixed
-pump setting for the test day would keep it comparable.
-
-**What LG's Application Guide (September 2025) says:** holding 40024 is
-*Compressor Modulation*, 0 = not used, 40–100 = the new maximum compressor
-frequency as that percentage of the product's maximum (100 Hz × 0.4 = 40 Hz).
-It says nothing about Silent Mode and the limit together, and nothing about
-the fan; the fan speed is only visible in LGMV or the BECON cloud, not over
-Modbus. It lists the water pump modes: *Pump Capacity*, *Fixed Flow Rate*
-(17–46 L/min on 12–16 kW), *Fixed ΔT* (5–13 K) and *Optimal Flow Rate*
-(default, ΔT follows the target).
+**LG's Application Guide (September 2025)** defines holding 40024 as
+*Compressor Modulation*: 0 = not used, 40–100 = the new maximum compressor
+frequency as that percentage of the product's maximum. It says nothing about
+Silent Mode and the limit together.
 
 ## Control method 514 is Room Air
 
