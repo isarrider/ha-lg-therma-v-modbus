@@ -1,2 +1,8 @@
 pytest-homeassistant-custom-component
 modbus-connection>=4.12.3
+# habluetooth 10 replaced util.recover_adapter with recover_adapter_with_result,
+# but pytest-homeassistant-custom-component's fixtures still patch
+# habluetooth.util.recover_adapter, so every Home Assistant test errors in
+# setup with 10.x (CI run of 21.12.2026). Drop the pin once the plugin
+# follows.
+habluetooth<10
