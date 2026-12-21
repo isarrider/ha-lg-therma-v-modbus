@@ -24,6 +24,7 @@ can be compared with a calibrated reading.
 - [Heat goes negative during a defrost](#heat-goes-negative-during-a-defrost)
 - [A cold coil is not yet ice](#a-cold-coil-is-not-yet-ice)
 - [The electrical figures run high](#the-electrical-figures-run-high)
+- [Silent Mode and the modulation limit](#silent-mode-and-the-modulation-limit)
 - [Control method 514 is Room Air](#control-method-514-is-room-air)
 - [Heating setpoints below 20 °C are not accepted](#heating-setpoints-below-20-c-are-not-accepted)
 - [Inputs without a sensor send 64887](#inputs-without-a-sensor-send-64887)
@@ -384,6 +385,40 @@ and it rises with load, which is why the factor per day grows with the speed
 (0.71 at November's speeds, 0.75 at 1,800–2,000 rpm) and why a straight line
 with an offset (0.94 × unit − 355 W) fits the running compressor. Not checked
 on this unit: the house meter here gives only real power.
+
+## Silent Mode and the modulation limit
+
+Tried on 21 December 2026 at 5.7–7 °C outside, with the *Compressor Modulation
+Limit* switch from 2.3.4.
+
+**With the modulation limit off (0), Silent Mode works:** switched on, the
+outdoor fan audibly slows down. The fan speed is not readable over Modbus, so
+this is by ear; the data agrees: at the same compressor speed (2,100 against
+2,130 rpm) the coil ran 5.0 K below the air instead of 4.0 K, which is what a
+slower fan does.
+
+Not known yet:
+
+- whether Silent Mode also slows the fan while a limit is set, or with a
+  limit set after Silent Mode was switched on;
+- what it does to the COP. The water pump on *Optimal Flow Rate* (LG's
+  default) lowers the flow with the load, and the heat figure depends on the
+  flow ([60 % against 41 %](#60--against-41-)), so the short steps of 21
+  December cannot be compared.
+
+**Still to test on a mild day (6 °C or warmer)**, each step at least 1.5 hours
+with the same setpoint, ideally with the pump on a fixed flow:
+
+| Step | Limit | Silent Mode |
+|---|---|---|
+| 1 | 41 % | off |
+| 2 | off (0) | on |
+| 3 | 41 % | on |
+
+**LG's Application Guide (September 2025)** defines holding 40024 as
+*Compressor Modulation*: 0 = not used, 40–100 = the new maximum compressor
+frequency as that percentage of the product's maximum. It says nothing about
+Silent Mode and the limit together.
 
 ## Control method 514 is Room Air
 
