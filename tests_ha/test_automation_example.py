@@ -15,6 +15,7 @@ from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
+    async_fire_time_changed,
     async_mock_service,
 )
 import yaml
@@ -157,6 +158,76 @@ async def test_the_automations_explain_each_change_in_the_logbook(hass, unit) ->
     assert logbook[-1].data["name"] == "Therma V stop"
     assert logbook[-1].data["message"].startswith("setpoint 20 °C")
     assert logbook[-1].data["entity_id"] == SETPOINT
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_quiet_mode_on_and_off(hass, freezer) -> None:
+    """Limit off and Silent Mode on when it is mild, and back when it is not."""
+    prefix = "lg_therma_v_r290_"
+    outdoor = f"sensor.{prefix}outdoor_temperature"
+    limit = f"switch.{prefix}compressor_modulation_limit"
+    silent = f"switch.{prefix}silent_mode"
+    reported = f"binary_sensor.{prefix}silent_mode"
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-12-23 08:00:00+00:00")
+    for entity_id, state in {
+        SETPOINT: "32",
+        f"number.{prefix}max_compressor_modulation": "55",
+        f"sensor.{prefix}inlet_temperature": "33.0",
+        f"sensor.{prefix}temperature_before_evaporator": "1.2",
+        f"sensor.{prefix}compressor_speed": "2000",
+        outdoor: "6.9",
+        limit: "on",
+        silent: "off",
+        reported: "off",
+        f"binary_sensor.{prefix}defrost": "off",
+        f"binary_sensor.{prefix}compressor": "on",
+        f"select.{prefix}control_method": "Inlet Water Temp Control",
+    }.items():
+        hass.states.async_set(entity_id, state)
+
+    writes: list[tuple[str, str]] = []
+
+    async def switch(call) -> None:
+        state = "on" if call.service == "turn_on" else "off"
+        for entity_id in call.data["entity_id"]:
+            writes.append((entity_id, state))
+            hass.states.async_set(entity_id, state)
+            if entity_id == silent:
+                hass.states.async_set(reported, state)
+
+    hass.services.async_register("switch", "turn_on", switch)
+    hass.services.async_register("switch", "turn_off", switch)
+    async_mock_service(hass, "number", "set_value")
+    logbook = async_mock_service(hass, "logbook", "log")
+
+    async def minutes(count: int) -> None:
+        for _ in range(count):
+            freezer.tick(timedelta(minutes=1))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+
+    freezer.move_to("2026-12-23 11:00:30+00:00")  # 12:00 in Berlin
+    config = yaml.safe_load((DOCS / "autotemp-heat-circuit-1.yaml").read_text())
+    assert await async_setup_component(hass, "automation", {"automation": [config]})
+    await hass.async_block_till_done()
+
+    await minutes(12)
+    assert writes == []  # 6.9 °C: not mild enough
+
+    hass.states.async_set(outdoor, "7.0")
+    await minutes(12)
+    assert writes == [(limit, "off"), (silent, "on")]
+    assert logbook[-1].data["message"].startswith("quiet mode on: ")
+
+    hass.states.async_set(outdoor, "6.0")
+    await minutes(12)
+    assert len(writes) == 2  # between on and off: stays on
+
+    hass.states.async_set(outdoor, "5.9")
+    await minutes(12)
+    assert writes[2:] == [(silent, "off"), (limit, "on")]
+    assert logbook[-1].data["message"].startswith("quiet mode off: 5.9 °C outside")
 
 
 def _rendered(hass) -> str:

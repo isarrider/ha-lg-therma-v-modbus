@@ -49,10 +49,29 @@ What it does until 17:00 while the compressor runs:
 - **Defrost.** During a defrost and for 5 minutes after it, nothing happens: the defrost cools the water, and the dip would otherwise mislead it.
 - **Oil boost.** After about 60 minutes below roughly 1500 rpm the unit spins the compressor up to about 3600 rpm for a moment to bring the compressor oil back (oil return). After 55 minutes below `low_rpm`, AutoTemp raises the setpoint to inlet + 3 °C (up to `boost_ceiling`, 45 °C), waits until the compressor has been at or above `low_rpm` for 60 seconds, then goes back to the setpoint from before the boost. With the target running at 1,700–1,900 rpm this rarely comes up any more.
 - **Wind-down (16:30).** At `wind_down_at` a max compressor modulation above `wind_down_above` (45 %) goes back to `wind_down_modulation` (41 %), once a day; set it up again by hand afterwards and it stays. At 60 % (2,760–2,880 rpm at 0 °C) the 12 kW unit defrosted every ~50 minutes, at 41 % every ~2 hours, so a defrost in the last hour becomes unlikely. Needs the *Compressor modulation limit* option; without it nothing happens.
-- **Late ice stop (16:45–17:30).** From `late_from` until `stop_at` (the time of the stop automation), ice on the coil stops the heat pump for the day (setpoint to `off_setpoint`) instead of letting it defrost: coil below `late_ice_coil` (0.5 °C) and the gap to the outdoor air above **5 K up to 2,000 rpm, rising to 7 K from 2,700 rpm** (a clean coil is about 3 K below the air at 1,900 rpm and 4–5 K at 2,800 rpm), for 2 minutes. While *Silent Mode* is on, `silent_extra_gap` (**2 K**) is added: the slower fan alone puts a clean coil 5–5.5 K below the air ([findings](findings.md#silent-mode-and-the-modulation-limit)), which would otherwise count as ice. A defrost this late takes about 0.8 kWh of heat out of the water and the running after it hardly earns that back; after a stop the circulating water warms the coil to 4–7 °C within one to two hours, also at about −2 °C outside, and the ice melts by itself ([findings](findings.md#december-60--defrosts-and-the-coil-after-the-stop)). Not below `late_ice_min_outdoor` (−3 °C), where it might not melt: then only a logbook line, and the unit defrosts as usual. The warning comes typically 14 minutes ahead at 41 %, sometimes not at all, so it catches most late defrosts, not every one. Both end-of-day rules also act after 17:00.
+- **Late ice stop (16:45–17:30).** From `late_from` until `stop_at` (the time of the stop automation), ice on the coil stops the heat pump for the day (setpoint to `off_setpoint`) instead of letting it defrost: coil below `late_ice_coil` (0.5 °C) and the gap to the outdoor air above **5 K up to 2,000 rpm, rising to 7 K from 2,700 rpm** (a clean coil is about 3 K below the air at 1,900 rpm and 4–5 K at 2,800 rpm), for 2 minutes. While *Silent Mode* is on, `silent_extra_gap` (**2 K**) is added, also for 10 minutes after it went off: the slower fan alone puts a clean coil 5–5.5 K below the air ([findings](findings.md#silent-mode-and-the-modulation-limit)), which would otherwise count as ice. A defrost this late takes about 0.8 kWh of heat out of the water and the running after it hardly earns that back; after a stop the circulating water warms the coil to 4–7 °C within one to two hours, also at about −2 °C outside, and the ice melts by itself ([findings](findings.md#december-60--defrosts-and-the-coil-after-the-stop)). Not below `late_ice_min_outdoor` (−3 °C), where it might not melt: then only a logbook line, and the unit defrosts as usual. The warning comes typically 14 minutes ahead at 41 %, sometimes not at all, so it catches most late defrosts, not every one. Both end-of-day rules also act after 17:00.
+- **Quiet mode (mild days).** With **7 °C or more** outside (`quiet_on_outdoor`) and the inlet **0.8 K or more above the setpoint** (`quiet_on_gap`) for 10 minutes, AutoTemp switches the compressor modulation limit off and *Silent Mode* on, so the outdoor fan slows down. Details [below](#quiet-mode). `quiet: false` at the top of the YAML switches it off.
 - **Off.** At or below `off_setpoint` (20 °C) it does nothing at all. Setting the slider to 20 °C (its lowest position) by hand switches the unit off for the rest of the day without AutoTemp working against it; this also ends a running oil boost.
 
 It re-checks every 5 minutes, so it catches up after a restart of Home Assistant or after being switched on again.
+
+### Quiet mode
+
+It makes the unit quieter, not more efficient: at the same compressor speed about 7 % less heat and about 7–9 % less electricity ([findings](findings.md#silent-mode-and-the-modulation-limit)). Needs the *Compressor modulation limit* option.
+
+| | Condition | Why |
+|---|---|---|
+| **On** | 7 °C or more outside, and the inlet 0.8 K or more above the setpoint, for 10 minutes | The compressor runs at the limit until the inlet is about 1 K above the setpoint and slows down by itself only there. Without the limit any earlier, it would speed up |
+| **Off** | below 6 °C outside for 10 minutes | In Silent Mode the coil is 5–6 K below the air instead of 3.5 K: 0.5–0.9 °C at 6 °C outside, down to −0.2 °C at 5–5.5 °C |
+| **Off** | coil below 0.5 °C for 5 minutes | The actual protection against ice, whatever the outdoor temperature |
+| **Off** | inlet 1 K or more below the setpoint for 10 minutes | It is heating up again |
+| **Off** | setpoint at 20 °C for 1 minute | The stop, however it came: the stop automation, the late ice stop, warm after sunset, or by hand |
+
+- **Off restores the limit:** Silent Mode off first, then the last limit. From the wind-down on and after the stop it is `wind_down_modulation` (41 %) instead.
+- **No switching back and forth:** quiet mode starts only when *Silent Mode* has been unchanged for `quiet_rest` (60 minutes). The same pause applies after you switched it by hand.
+- **By hand:** the rules act when their condition becomes true, not all the time, so *Silent Mode* switched on by hand in the cold stays on. The stop always switches it off.
+- **If the unit does not report Silent Mode** within a minute, the limit goes back on.
+- **With a limit as low as 41 %** the compressor may run a little faster in quiet mode (about 2,000 instead of 1,700 rpm at 7 °C), because that limit held it below what the house takes.
 
 ### What to know
 
@@ -78,6 +97,7 @@ All three automations explain every change of the setpoint in one line in Home A
 | AutoTemp, oil boost | *AutoTemp* oil boost: 38 °C after 55 min below 1500 rpm, then oil boost over (speed held): back to 35 °C |
 | AutoTemp, wind-down | *AutoTemp* wind-down: max compressor modulation 60 → 41 % before the stop at 17:30 |
 | AutoTemp, late ice stop | *AutoTemp* ice before the stop: stop for today instead of a defrost, 20 °C (coil −5.1 °C, 5.6 K below the air at 1920 rpm) |
+| AutoTemp, quiet mode | *AutoTemp* quiet mode on: limit off, Silent Mode on (7.0 °C outside, inlet 42.9 °C), then quiet mode off: 5.7 °C outside, below 6 °C (Silent Mode off, limit 41 %) |
 | Stop | *Therma V stop* setpoint 20 °C (thermo off, AutoTemp off), max modulation 41 % |
 
 Two cards (*Edit dashboard → Add card → Manual*):

@@ -431,7 +431,19 @@ L2, the one with the least household load, minus its base load).
   December).
 
 **When to use it:** on mild days when the noise matters. To save electricity, a
-lower water temperature does more.
+lower water temperature does more. AutoTemp's
+[quiet mode](automations.md#quiet-mode) does it by itself: on at 7 °C outside or
+warmer once the water is there, off below 6 °C or with the coil below 0.5 °C.
+The coil in Silent Mode that afternoon:
+
+| Outdoor | Coil, Silent Mode | |
+|---|---|---|
+| 7 °C | 0.9–1.6 °C | no ice |
+| 6 °C | 0.5–0.9 °C | close |
+| 5–5.5 °C | down to −0.2 °C | ice possible |
+
+Replayed with the data of that day, quiet mode would have run from 13:32 to
+17:43. Not tried on the unit yet.
 
 Not known yet: whether Silent Mode also slows the fan while a limit is set, or
 with a limit set after it was switched on (the stop automation does that when
