@@ -388,32 +388,54 @@ on this unit: the house meter here gives only real power.
 
 ## Silent Mode and the modulation limit
 
-Tried on 21 December 2026 at 5.7–7 °C outside, with the *Compressor Modulation
-Limit* switch from 2.3.4.
+12 kW unit, tried on 21 December 2026 and measured on 23 December, with the
+*Compressor Modulation Limit* switch from 2.3.4.
 
-**With the modulation limit off (0), Silent Mode works:** switched on, the
-outdoor fan audibly slows down. The fan speed is not readable over Modbus, so
-this is by ear; the data agrees: at the same compressor speed (2,100 against
-2,130 rpm) the coil ran 5.0 K below the air instead of 4.0 K, which is what a
-slower fan does.
+**With the modulation limit off (0), Silent Mode works, and what it brings is
+quiet, not efficiency.** The outdoor fan audibly slows down at once. The fan
+speed is not readable over Modbus, but the house meter and the coil show it.
 
-Not known yet:
+### 23 December: Silent Mode from 15:44 to the stop at 18:30
 
-- whether Silent Mode also slows the fan while a limit is set, or with a
-  limit set after Silent Mode was switched on;
-- what it does to the COP. The water pump on *Optimal Flow Rate* (LG's
-  default) lowers the flow with the load, and the heat figure depends on the
-  flow ([60 % against 41 %](#60--against-41-)), so the short steps of 21
-  December cannot be compared.
+Setpoint 42 °C on inlet control all day, water 43 → 50.5 °C, limit 55 % and
+Silent Mode off until 15:44, then limit off and Silent Mode on. No defrost all
+day. Compared at the same compressor speed (before: 14:05–15:44, 7.0 °C
+outside; Silent Mode: 15:50–17:19, 6.5 °C):
 
-**Still to test on a mild day (6 °C or warmer)**, each step at least 1.5 hours
-with the same setpoint, ideally with the pump on a fixed flow:
+| Speed | Heat, normal → silent | Electricity, normal → silent | COP |
+|---|---|---|---|
+| 1,860 rpm | 6.9 → 6.4 kW (−6 %) | 1.83 → 1.71 kW (−7 %) | 3.8 → 3.8 |
+| 1,920 rpm | 7.0 → 6.5 kW (−7 %) | 1.95 → 1.79 kW (−9 %) | 3.6 → 3.6 |
 
-| Step | Limit | Silent Mode |
-|---|---|---|
-| 1 | 41 % | off |
-| 2 | off (0) | on |
-| 3 | 41 % | on |
+Heat is the calculated value, electricity the house meter (three times phase
+L2, the one with the least household load, minus its base load).
+
+- **The COP does not change measurably.** The fan saves power, but the colder
+  coil costs about as much on the compressor side. Differences below about 5 %
+  cannot be seen here: the water sensors move in steps of 0.5 K at a 7 K
+  difference, and solar power may have lowered the meter reading a little
+  before 15:30.
+- **About 7 % less heat at the same speed**, so for the same warmth the
+  compressor runs faster or longer. Over 1,980–2,040 rpm the drop reads larger
+  (11–14 %), but the flow was higher before (15 against 13.4 L/min) and the
+  heat figure depends on it ([60 % against 41 %](#60--against-41-)).
+- **The coil runs 1.5–2 K colder:** 5.1–5.5 K below the air instead of 3.6 K,
+  the low pressure 3.6 instead of 4.1 bar. Two consequences: near or below
+  0 °C it will probably ice up sooner (not tested), and a clean coil now looks
+  iced. AutoTemp's late ice stop came within seconds of firing at 17:52
+  (5.2 K against a threshold of 5.1 K, no defrost followed), so its threshold
+  is now 2 K higher in Silent Mode
+  ([automations](automations.md#autotemp)).
+- **Without the limit the compressor did not run away** once the water was at
+  the target: 2,220 rpm at most. It can while heating up (3,240 rpm on 21
+  December).
+
+**When to use it:** on mild days when the noise matters. To save electricity, a
+lower water temperature does more.
+
+Not known yet: whether Silent Mode also slows the fan while a limit is set, or
+with a limit set after it was switched on (the stop automation does that when
+it writes 41 %), and how it does in the cold.
 
 **LG's Application Guide (September 2025)** defines holding 40024 as
 *Compressor Modulation*: 0 = not used, 40–100 = the new maximum compressor
