@@ -52,7 +52,8 @@ description: >
   at wind_down_at a max compressor modulation above wind_down_above goes back
   to wind_down_modulation; from late_from until stop_at, ice on the coil (coil
   below late_ice_coil and the gap to the outdoor air above 5 K up to 2,000 rpm,
-  rising to 7 K from 2,700 rpm, for 2 minutes) stops for today (setpoint to
+  rising to 7 K from 2,700 rpm, silent_extra_gap more while Silent Mode is on,
+  for 2 minutes) stops for today (setpoint to
   off_setpoint) instead of a defrost, at late_ice_min_outdoor or warmer; both
   also act after 17:00. The unit's lowest heating setpoint is 20 °C (with the
   backup heater off), hence off_setpoint 20.
@@ -63,6 +64,8 @@ trigger_variables:
   outdoor_entity: sensor.lg_therma_v_r290_outdoor_temperature
   speed_entity: sensor.lg_therma_v_r290_compressor_speed
   coil_entity: sensor.lg_therma_v_r290_temperature_before_evaporator
+  # Silent Mode as the unit reports it: slower fan, colder coil (see silent_extra_gap)
+  silent_entity: binary_sensor.lg_therma_v_r290_silent_mode
   # Needs the "Compressor modulation limit" option of the integration; without
   # it the wind-down does nothing
   modulation_entity: number.lg_therma_v_r290_max_compressor_modulation
@@ -79,6 +82,8 @@ trigger_variables:
   late_from: '16:45'        # ice from here until stop_at stops for the day
   stop_at: '17:30'
   late_ice_coil: 0.5        # ice only with the coil below this (°C)
+  silent_extra_gap: 2       # K added to the ice threshold while Silent Mode is on: the slower
+                            # fan alone puts a clean coil 1.5-2 K further below the air
   late_ice_min_outdoor: -3  # below this the coil may not melt after the stop: no late ice stop
 triggers:
   - trigger: template
@@ -111,6 +116,9 @@ triggers:
   # 3 K with a clean coil at 1,900 rpm and 4-5 K at 2,800 rpm, and grows as ice
   # blocks the fins, so the threshold rises with the speed: 5 K up to
   # 2,000 rpm, 7 K from 2,700 rpm, linear in between
+  # In Silent Mode the fan runs slower and a clean coil is already 5-5.5 K below
+  # the air at 1,900-2,040 rpm (23.12.2026), which without silent_extra_gap
+  # would count as ice
   - trigger: template
     id: late_ice
     value_template: >
@@ -118,9 +126,10 @@ triggers:
       {% set coil = states(coil_entity) | float(99) %}
       {% set out = states(outdoor_entity) | float(-99) %}
       {% set f = [ [ (rpm - 2000) / 700, 0 ] | max, 1 ] | min %}
+      {% set silent = silent_extra_gap if is_state(silent_entity, 'on') else 0 %}
       {% set hhmm = now().strftime('%H:%M') %}
       {{ late_from <= hhmm < stop_at and rpm > 0 and coil < late_ice_coil
-         and out - coil > 5 + 2 * f }}
+         and out - coil > 5 + 2 * f + silent }}
     for:
       minutes: 2
   - trigger: state
