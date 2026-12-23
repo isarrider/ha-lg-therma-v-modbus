@@ -25,9 +25,11 @@ content: >-
   {% set f = [[((outdoor if outdoor is number else outdoor_cold) - outdoor_cold) / (outdoor_warm - outdoor_cold), 0] | max, 1] | min %}
   {% set target = (target_cold + f * (target_warm - target_cold)) | round(0, 'floor') | int %}
   {% set defrost = states.binary_sensor.lg_therma_v_r290_defrost %}
-  {# The late ice stop's threshold: 5 K up to 2,000 rpm, 7 K from 2,700 rpm #}
+  {# The late ice stop's threshold: 5 K up to 2,000 rpm, 7 K from 2,700 rpm,
+     2 K more in Silent Mode (AutoTemp's silent_extra_gap: slower fan, colder coil) #}
   {% set rpm = states('sensor.lg_therma_v_r290_compressor_speed') | float(0) %}
-  {% set ice_thr = 5 + 2 * ([[(rpm - 2000) / 700, 0] | max, 1] | min) %}
+  {% set silent = 2 if is_state('binary_sensor.lg_therma_v_r290_silent_mode', 'on') else 0 %}
+  {% set ice_thr = 5 + 2 * ([[(rpm - 2000) / 700, 0] | max, 1] | min) + silent %}
   {% set hhmm = now().strftime('%H:%M') %}
   <ha-icon icon="mdi:robot-outline"></ha-icon> AutoTemp:
   {% if is_state('automation.autotemp_heat_circuit_1', 'off') -%}
