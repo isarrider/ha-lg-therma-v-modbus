@@ -22,6 +22,13 @@
 # wind_down_modulation, and from late_from to stop_at ice on the coil stops the
 # heat pump for the day instead of letting it defrost.
 #
+# Quiet mode (docs/automations.md, "Quiet mode"; docs/findings.md, "Silent Mode
+# and the modulation limit"): on a mild day, once the water is there, the max
+# compressor modulation limit goes off and Silent Mode on, so the outdoor fan
+# slows down. It makes the unit quieter, not more efficient, and it runs the
+# coil 1.5-2 K colder, so it ends well before the coil can ice up. `quiet:
+# false` in trigger_variables switches it off for good.
+#
 # Every change of the setpoint is explained in one logbook line next to it
 # ("AutoTemp raised to 38 °C: inlet 40.1 °C, 3.1 K above, close to thermo
 # off"); a logbook card for the setpoint shows them (docs/automations.md,
@@ -55,7 +62,16 @@ description: >
   rising to 7 K from 2,700 rpm, silent_extra_gap more while Silent Mode is on,
   for 2 minutes) stops for today (setpoint to
   off_setpoint) instead of a defrost, at late_ice_min_outdoor or warmer; both
-  also act after 17:00. The unit's lowest heating setpoint is 20 °C (with the
+  also act after 17:00. Quiet
+  mode: at quiet_on_outdoor (7 °C) or warmer with the inlet quiet_on_gap (0.8 K)
+  above the setpoint for 10 minutes, the modulation limit goes off and Silent
+  Mode on. Back again (Silent Mode off, limit on) below quiet_off_outdoor (6 °C)
+  for 10 minutes, with the coil below quiet_off_coil (0.5 °C) for 5 minutes, or
+  with the inlet quiet_off_gap (1 K) below the setpoint for 10 minutes; at the
+  wind-down, which overrules quiet mode for the rest of the day (the limit is
+  then wind_down_modulation); and at the stop, however it comes (setpoint at
+  off_setpoint for 1 minute). After any change of Silent Mode it is left alone
+  for quiet_rest (60) minutes before quiet mode starts (again). The unit's lowest heating setpoint is 20 °C (with the
   backup heater off), hence off_setpoint 20.
 trigger_variables:
   # Entities
@@ -66,6 +82,10 @@ trigger_variables:
   coil_entity: sensor.lg_therma_v_r290_temperature_before_evaporator
   # Silent Mode as the unit reports it: slower fan, colder coil (see silent_extra_gap)
   silent_entity: binary_sensor.lg_therma_v_r290_silent_mode
+  # Quiet mode: the switch for Silent Mode, and the one for the modulation limit
+  # (off = no limit; on = the last limit again)
+  silent_switch: switch.lg_therma_v_r290_silent_mode
+  limit_switch: switch.lg_therma_v_r290_compressor_modulation_limit
   # Needs the "Compressor modulation limit" option of the integration; without
   # it the wind-down does nothing
   modulation_entity: number.lg_therma_v_r290_max_compressor_modulation
@@ -85,6 +105,17 @@ trigger_variables:
   silent_extra_gap: 2       # K added to the ice threshold while Silent Mode is on: the slower
                             # fan alone puts a clean coil 1.5-2 K further below the air
   late_ice_min_outdoor: -3  # below this the coil may not melt after the stop: no late ice stop
+  # Quiet mode: limit off and Silent Mode on. On and off are 1 K apart outside,
+  # and 1.8 K in the water, so it does not switch back and forth
+  quiet: true               # false = never switch quiet mode on
+  quiet_on_outdoor: 7       # on at this outdoor temperature (°C) or warmer ...
+  quiet_on_gap: 0.8         # ... and the inlet this far (K) above the setpoint: only there does the
+                            # compressor slow down by itself; before, it would speed up without the limit
+  quiet_off_outdoor: 6      # off below this (°C): the coil is then at 0.5-0.9 °C in Silent Mode
+  quiet_off_coil: 0.5       # off with the coil below this (°C), whatever the outdoor temperature
+  quiet_off_gap: 1          # off with the inlet this far (K) below the setpoint: heating up again
+  quiet_rest: 60            # minutes Silent Mode must have been unchanged before quiet mode starts,
+                            # so it does not come straight back after ice, or after it was switched by hand
 triggers:
   - trigger: template
     id: up_emergency
@@ -109,16 +140,22 @@ triggers:
     for:
       minutes: 55
   # End of the day: once at wind_down_at (true from then until midnight)
+  # 20 seconds late on purpose: the 5-minute check below runs at the same full
+  # minute, and while it writes a setpoint this trigger would be dropped (mode:
+  # single), and with it the wind-down for the day
   - trigger: template
     id: wind_down
     value_template: "{{ now().strftime('%H:%M') >= wind_down_at }}"
+    for:
+      seconds: 20
   # Ice late in the day: the gap between the outdoor air and the coil is about
   # 3 K with a clean coil at 1,900 rpm and 4-5 K at 2,800 rpm, and grows as ice
   # blocks the fins, so the threshold rises with the speed: 5 K up to
   # 2,000 rpm, 7 K from 2,700 rpm, linear in between
   # In Silent Mode the fan runs slower and a clean coil is already 5-5.5 K below
   # the air at 1,900-2,040 rpm (23.12.2026), which without silent_extra_gap
-  # would count as ice
+  # would count as ice. The same for 10 minutes after Silent Mode went off (quiet
+  # mode ending just before the stop), until the coil has warmed up again
   - trigger: template
     id: late_ice
     value_template: >
@@ -126,7 +163,9 @@ triggers:
       {% set coil = states(coil_entity) | float(99) %}
       {% set out = states(outdoor_entity) | float(-99) %}
       {% set f = [ [ (rpm - 2000) / 700, 0 ] | max, 1 ] | min %}
-      {% set silent = silent_extra_gap if is_state(silent_entity, 'on') else 0 %}
+      {% set s_on = is_state(silent_entity, 'on') or (is_state(silent_entity, 'off')
+         and now() - states[silent_entity].last_changed < timedelta(minutes=10)) %}
+      {% set silent = silent_extra_gap if s_on else 0 %}
       {% set hhmm = now().strftime('%H:%M') %}
       {{ late_from <= hhmm < stop_at and rpm > 0 and coil < late_ice_coil
          and out - coil > 5 + 2 * f + silent }}
@@ -143,16 +182,72 @@ triggers:
     to: 'on'
     for:
       minutes: 1
+  # Quiet mode on: mild outside, the water there, and Silent Mode off for a
+  # while. Not after the wind-down, which ends it for the day
+  - trigger: template
+    id: quiet_on
+    value_template: >
+      {% set sp = states(setpoint_entity) | float(999) %}
+      {{ quiet and now().strftime('%H:%M') < wind_down_at
+         and is_state('binary_sensor.lg_therma_v_r290_compressor', 'on')
+         and sp > off_setpoint
+         and states(outdoor_entity) | float(-99) >= quiet_on_outdoor
+         and states(inlet_entity) | float(0) >= sp + quiet_on_gap
+         and is_state(silent_entity, 'off')
+         and now() - states[silent_entity].last_changed >= timedelta(minutes=quiet_rest) }}
+    for:
+      minutes: 10
+      seconds: 20   # off the full minute, as for wind_down
+  # Quiet mode off: colder outside
+  - trigger: template
+    id: quiet_off_cold
+    value_template: '{{ states(outdoor_entity) | float(99) < quiet_off_outdoor }}'
+    for:
+      minutes: 10
+  # ... the coil close to freezing (the actual protection against ice)
+  - trigger: template
+    id: quiet_off_coil_cold
+    value_template: >
+      {{ states(speed_entity) | float(0) > 0
+         and states(coil_entity) | float(99) < quiet_off_coil }}
+    for:
+      minutes: 5
+  # ... heating up again, where the compressor would run fast without the limit
+  - trigger: template
+    id: quiet_off_heating
+    value_template: >
+      {% set sp = states(setpoint_entity) | float(0) %}
+      {{ sp > off_setpoint and states(inlet_entity) | float(999) <= sp - quiet_off_gap }}
+    for:
+      minutes: 10
+  # ... the stop, however it came: the stop automation, the late ice stop, warm
+  # after sunset, or the slider at 20 °C by hand
+  - trigger: template
+    id: quiet_off_stop
+    value_template: '{{ states(setpoint_entity) | float(999) <= off_setpoint }}'
+    for:
+      minutes: 1
   # Re-check every 5 minutes: follows the target with the outdoor temperature,
   # and catches up after enabling the automation or a restart
   - trigger: time_pattern
     id: periodic
     minutes: /5
 conditions:
-  - condition: state
-    entity_id: binary_sensor.lg_therma_v_r290_compressor
-    state: 'on'
-  # Until 17:00; the two end-of-day rules until stop_at
+  # Compressor on; the wind-down and ending quiet mode do not need it
+  - condition: or
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.lg_therma_v_r290_compressor
+        state: 'on'
+      - condition: trigger
+        id:
+          - wind_down
+          - quiet_off_cold
+          - quiet_off_coil_cold
+          - quiet_off_heating
+          - quiet_off_stop
+  # Until 17:00; the two end-of-day rules until stop_at, and ending quiet mode
+  # at any time
   - condition: or
     conditions:
       - condition: time
@@ -161,6 +256,10 @@ conditions:
         id:
           - wind_down
           - late_ice
+          - quiet_off_cold
+          - quiet_off_coil_cold
+          - quiet_off_heating
+          - quiet_off_stop
   - condition: state
     entity_id: binary_sensor.lg_therma_v_r290_defrost
     state: 'off'
@@ -168,22 +267,24 @@ conditions:
       minutes: 5
   - condition: template
     value_template: '{{ inlet is number and setpoint is number }}'
-  # Off: setpoint at or below off_setpoint (by hand or the stop automation)
+  # Off: setpoint at or below off_setpoint (by hand or the stop automation);
+  # only quiet mode is still ended then
   - condition: template
-    value_template: '{{ setpoint > off_setpoint }}'
+    value_template: "{{ setpoint > off_setpoint or trigger.id == 'quiet_off_stop' }}"
 actions:
   - choose:
       # 0a. Wind-down: a raised max compressor modulation back to the day's
       #     setting, so the last hour defrosts half as often (every ~2 h at
       #     41 % instead of every ~50 min at 60 %). Once a day; set it up again
       #     by hand afterwards and it stays.
+      #     With the limit off (quiet mode), 0c does it.
       - conditions:
           - condition: trigger
             id: wind_down
           - condition: template
             value_template: >-
               {% set m = states(modulation_entity) | float(none) %}
-              {{ m is number and m > wind_down_above }}
+              {{ m is number and m > wind_down_above and not is_state(limit_switch, 'off') }}
         sequence:
           - variables:
               was: '{{ states(modulation_entity) | int }}'
@@ -239,6 +340,114 @@ actions:
                 ice before the stop: stop for today instead of a defrost,
                 {{ off_setpoint }} °C (coil {{ coil }} °C, {{ (outdoor - coil) | round(1) }} K
                 below the air at {{ rpm }} rpm)
+      # 0c. Quiet mode off: Silent Mode off first, then the limit back on: the
+      #     last one, or wind_down_modulation from the wind-down on and after
+      #     the stop. Only while quiet mode is on (Silent Mode on, limit off); at
+      #     the stop Silent Mode goes off in any case, so the next day starts
+      #     without it. The wind-down overrules quiet mode: 0a found no limit to
+      #     lower, so it is set here, also if only the limit was off (no limit is
+      #     the highest of all). This branch takes these runs either way, so no
+      #     other rule acts on them after the adjusting has ended. Each write may fail without skipping the next:
+      #     without the limit and without Silent Mode is what must not stay.
+      - conditions:
+          - condition: trigger
+            id:
+              - wind_down
+              - quiet_off_cold
+              - quiet_off_coil_cold
+              - quiet_off_heating
+              - quiet_off_stop
+        sequence:
+          - condition: template
+            value_template: >-
+              {{ (is_state(silent_entity, 'on')
+                  and (trigger.id == 'quiet_off_stop' or not is_state(limit_switch, 'on')))
+                 or (trigger.id == 'wind_down' and is_state(limit_switch, 'off')) }}
+          - variables:
+              was_silent: "{{ is_state(silent_entity, 'on') }}"
+              coil: '{{ states(coil_entity) | float(0) }}'
+              why: >-
+                {{ {'wind_down': 'wind-down before the stop at ' ~ stop_at,
+                    'quiet_off_cold': outdoor ~ ' °C outside, below ' ~ quiet_off_outdoor ~ ' °C',
+                    'quiet_off_coil_cold': 'coil at ' ~ coil ~ ' °C, close to freezing',
+                    'quiet_off_heating': 'heating up again, inlet ' ~ inlet ~ ' °C',
+                    'quiet_off_stop': 'stopped for today'}[trigger.id] }}
+          - action: switch.turn_off
+            target:
+              entity_id: '{{ silent_switch }}'
+            continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(limit_switch, 'on') }}"
+            then:
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ trigger.id == 'quiet_off_stop' or now().strftime('%H:%M') >= wind_down_at }}
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: '{{ modulation_entity }}'
+                    data:
+                      value: '{{ wind_down_modulation }}'
+                    continue_on_error: true
+                else:
+                  - action: switch.turn_on
+                    target:
+                      entity_id: '{{ limit_switch }}'
+                    continue_on_error: true
+          - wait_template: "{{ is_state(silent_entity, 'off') and is_state(limit_switch, 'on') }}"
+            timeout: '00:01:00'
+            continue_on_timeout: true
+          - action: logbook.log
+            data:
+              name: AutoTemp
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                {{ 'quiet mode off' if was_silent else 'limit back on' }}: {{ why }}
+                (Silent Mode {{ states(silent_entity) }}, limit {{ states(modulation_entity) }} %)
+      # 0d. Quiet mode on: the limit off first (with a limit set, Silent Mode did
+      #     not audibly slow the fan), then Silent Mode. If the unit does not
+      #     report Silent Mode within a minute, the limit goes back on.
+      - conditions:
+          - condition: trigger
+            id: quiet_on
+          - condition: state
+            entity_id: select.lg_therma_v_r290_control_method
+            state: Inlet Water Temp Control
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: '{{ limit_switch }}'
+          - action: switch.turn_on
+            target:
+              entity_id: '{{ silent_switch }}'
+            continue_on_error: true
+          - wait_template: "{{ is_state(silent_entity, 'on') }}"
+            timeout: '00:01:00'
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(silent_entity, 'on') }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: '{{ silent_switch }}'
+                continue_on_error: true
+              - action: switch.turn_on
+                target:
+                  entity_id: '{{ limit_switch }}'
+                continue_on_error: true
+          - action: logbook.log
+            data:
+              name: AutoTemp
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                {% if is_state(silent_entity, 'on') -%}
+                quiet mode on: limit off, Silent Mode on ({{ outdoor }} °C outside, inlet {{ inlet }} °C)
+                {%- else -%}
+                quiet mode did not start: the unit does not report Silent Mode, limit back on
+                {%- endif %}
       # 1. Kick-in: outlet control (the start automation's warm-up), compressor
       #    on 1 minute -> inlet control first, then the target
       - conditions:
