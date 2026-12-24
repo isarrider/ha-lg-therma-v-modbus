@@ -443,7 +443,7 @@ The coil in Silent Mode that afternoon:
 | 5–5.5 °C | down to −0.2 °C | ice possible |
 
 Replayed with the data of that day, quiet mode would have run from 13:25 to
-the wind-down at 17:37 (stop at 18:30, 5.3 °C outside). Not tried on the unit yet.
+the wind-down at 17:37 (stop at 18:30, 5.3 °C outside).
 
 ### 24 December: a limit overrules Silent Mode
 
@@ -468,6 +468,28 @@ started by 14:12; with 3 minutes, at 13:40.
 AutoTemp therefore waits 3 minutes, starts quiet mode also when *Silent Mode*
 is already on and only the limit is in the way, and adds the 2 K to the ice
 threshold only without a limit.
+
+**The rest of that day, no limit + Silent Mode, 13:38–18:30** (4 h 52 min, 6.7–7.4 °C
+outside, setpoint 42 °C):
+
+| | Until 13:36, limit 55 % | 14:50–15:40 | 16:40–18:29 |
+|---|---|---|---|
+| Speed | 2,280 rpm | 2,280 rpm | 1,860 rpm |
+| Inlet | 40.5 °C | 42.9 °C | 43.4 °C |
+| Electricity | 2.1 kW | 2.1 kW | 1.8 kW |
+| Heat | 8.3 kW | 7.5 kW | 6.5 kW |
+| COP | 3.9 | 3.5 | 3.6 |
+
+- **No ice, no defrost:** the coil was at 2.0 °C (median), never below 0.9 °C,
+  about 5 K below the air.
+- **The compressor found its own speed:** from 16:40 it held 1,860 rpm with the
+  inlet steady at 43.4 °C, 1.4 K above the setpoint.
+- **AutoTemp's 6 °C rule held:** in the last hour it was 6.7–7.0 °C, so the
+  wind-down did not come and quiet mode ran until the stop. At 18:30 the stop
+  set 20 °C and the 41 % limit, and a minute later AutoTemp switched Silent Mode
+  off: its first run on the unit. The start of quiet mode and its end by cold or
+  by the coil have not run on the unit yet (the limit was switched off by hand
+  that day).
 
 Not known yet: what happens when a limit is set while Silent Mode is already
 running (AutoTemp switches Silent Mode off with it), and how it does in the
