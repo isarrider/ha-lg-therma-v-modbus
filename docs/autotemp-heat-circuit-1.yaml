@@ -59,19 +59,23 @@ description: >
   at wind_down_at a max compressor modulation above wind_down_above goes back
   to wind_down_modulation; from late_from until stop_at, ice on the coil (coil
   below late_ice_coil and the gap to the outdoor air above 5 K up to 2,000 rpm,
-  rising to 7 K from 2,700 rpm, silent_extra_gap more while Silent Mode is on,
+  rising to 7 K from 2,700 rpm, silent_extra_gap more while Silent Mode is on
+  with the modulation limit off,
   for 2 minutes) stops for today (setpoint to
   off_setpoint) instead of a defrost, at late_ice_min_outdoor or warmer; both
   also act after 17:00. Quiet
   mode: at quiet_on_outdoor (7 °C) or warmer with the inlet quiet_on_gap (0.8 K)
-  above the setpoint for 10 minutes, the modulation limit goes off and Silent
+  above the setpoint for 3 minutes, the modulation limit goes off and Silent
   Mode on. Back again (Silent Mode off, limit on) below quiet_off_outdoor (6 °C)
   for 10 minutes, with the coil below quiet_off_coil (0.5 °C) for 5 minutes, or
   with the inlet quiet_off_gap (1 K) below the setpoint for 10 minutes; at the
   wind-down, which overrules quiet mode for the rest of the day (the limit is
   then wind_down_modulation); and at the stop, however it comes (setpoint at
   off_setpoint for 1 minute). After any change of Silent Mode it is left alone
-  for quiet_rest (60) minutes before quiet mode starts (again). The unit's lowest heating setpoint is 20 °C (with the
+  for quiet_rest (60) minutes before quiet mode starts (again). With Silent Mode
+  already on (by hand) but a limit set, which overrules it, only the limit goes
+  off, quiet_rest minutes after the limit was switched on. The unit's lowest
+  heating setpoint is 20 °C (with the
   backup heater off), hence off_setpoint 20.
 trigger_variables:
   # Entities
@@ -102,7 +106,7 @@ trigger_variables:
   late_from: '16:45'        # ice from here until stop_at stops for the day
   stop_at: '17:30'
   late_ice_coil: 0.5        # ice only with the coil below this (°C)
-  silent_extra_gap: 2       # K added to the ice threshold while Silent Mode is on: the slower
+  silent_extra_gap: 2       # K added to the ice threshold while Silent Mode is on and no limit set: the slower
                             # fan alone puts a clean coil 1.5-2 K further below the air
   late_ice_min_outdoor: -3  # below this the coil may not melt after the stop: no late ice stop
   # Quiet mode: limit off and Silent Mode on. On and off are 1 K apart outside,
@@ -115,7 +119,8 @@ trigger_variables:
   quiet_off_coil: 0.5       # off with the coil below this (°C), whatever the outdoor temperature
   quiet_off_gap: 1          # off with the inlet this far (K) below the setpoint: heating up again
   quiet_rest: 60            # minutes Silent Mode must have been unchanged before quiet mode starts,
-                            # so it does not come straight back after ice, or after it was switched by hand
+                            # so it does not come straight back after ice, or after it was switched by hand;
+                            # with Silent Mode on already: minutes since the limit was switched on
 triggers:
   - trigger: template
     id: up_emergency
@@ -152,10 +157,12 @@ triggers:
   # 3 K with a clean coil at 1,900 rpm and 4-5 K at 2,800 rpm, and grows as ice
   # blocks the fins, so the threshold rises with the speed: 5 K up to
   # 2,000 rpm, 7 K from 2,700 rpm, linear in between
-  # In Silent Mode the fan runs slower and a clean coil is already 5-5.5 K below
+  # In Silent Mode without a limit the fan runs slower and a clean coil is already 5-5.5 K below
   # the air at 1,900-2,040 rpm (23.12.2026), which without silent_extra_gap
   # would count as ice. The same for 10 minutes after Silent Mode went off (quiet
-  # mode ending just before the stop), until the coil has warmed up again
+  # mode ending just before the stop), until the coil has warmed up again. A
+  # modulation limit overrules Silent Mode: the coil is as warm as without it
+  # (24.12.2026), so there is no extra then, or it would hide real ice
   - trigger: template
     id: late_ice
     value_template: >
@@ -163,8 +170,12 @@ triggers:
       {% set coil = states(coil_entity) | float(99) %}
       {% set out = states(outdoor_entity) | float(-99) %}
       {% set f = [ [ (rpm - 2000) / 700, 0 ] | max, 1 ] | min %}
-      {% set s_on = is_state(silent_entity, 'on') or (is_state(silent_entity, 'off')
-         and now() - states[silent_entity].last_changed < timedelta(minutes=10)) %}
+      {% set recent = timedelta(minutes=10) %}
+      {% set limited = is_state(limit_switch, 'on') %}
+      {% set s_on = (is_state(silent_entity, 'on')
+                     and (not limited or now() - states[limit_switch].last_changed < recent))
+                 or (is_state(silent_entity, 'off')
+                     and now() - states[silent_entity].last_changed < recent) %}
       {% set silent = silent_extra_gap if s_on else 0 %}
       {% set hhmm = now().strftime('%H:%M') %}
       {{ late_from <= hhmm < stop_at and rpm > 0 and coil < late_ice_coil
@@ -183,7 +194,9 @@ triggers:
     for:
       minutes: 1
   # Quiet mode on: mild outside, the water there, and Silent Mode off for a
-  # while. Not after the wind-down, which ends it for the day
+  # while; or Silent Mode on already (by hand) with a limit that has been on for
+  # a while: the limit overrules it, so quiet mode is not running yet. Not after
+  # the wind-down, which ends it for the day
   - trigger: template
     id: quiet_on
     value_template: >
@@ -193,10 +206,15 @@ triggers:
          and sp > off_setpoint
          and states(outdoor_entity) | float(-99) >= quiet_on_outdoor
          and states(inlet_entity) | float(0) >= sp + quiet_on_gap
-         and is_state(silent_entity, 'off')
-         and now() - states[silent_entity].last_changed >= timedelta(minutes=quiet_rest) }}
+         and ((is_state(silent_entity, 'off')
+               and now() - states[silent_entity].last_changed >= timedelta(minutes=quiet_rest))
+              or (is_state(silent_entity, 'on') and is_state(limit_switch, 'on')
+                  and now() - states[limit_switch].last_changed >= timedelta(minutes=quiet_rest))) }}
     for:
-      minutes: 10
+      # Only 3 minutes: the outdoor and inlet sensors jump by 0.3-0.5 K for
+      # 10 seconds at a time, and every jump starts the wait again (with 10
+      # minutes quiet mode would never have started on 24.12.2026)
+      minutes: 3
       seconds: 20   # off the full minute, as for wind_down
   # Quiet mode off: colder outside
   - trigger: template
@@ -406,8 +424,8 @@ actions:
               message: >-
                 {{ 'quiet mode off' if was_silent else 'limit back on' }}: {{ why }}
                 (Silent Mode {{ states(silent_entity) }}, limit {{ states(modulation_entity) }} %)
-      # 0d. Quiet mode on: the limit off first (with a limit set, Silent Mode did
-      #     not audibly slow the fan), then Silent Mode. If the unit does not
+      # 0d. Quiet mode on: the limit off first (with a limit set, Silent Mode
+      #     does nothing), then Silent Mode. If the unit does not
       #     report Silent Mode within a minute, the limit goes back on.
       - conditions:
           - condition: trigger

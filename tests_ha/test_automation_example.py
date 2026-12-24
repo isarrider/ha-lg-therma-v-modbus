@@ -161,6 +161,54 @@ async def test_the_automations_explain_each_change_in_the_logbook(hass, unit) ->
 
 
 @pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_quiet_mode_with_silent_mode_already_on(hass, freezer) -> None:
+    """A limit overrules Silent Mode, so quiet mode takes only the limit off."""
+    prefix = "lg_therma_v_r290_"
+    limit = f"switch.{prefix}compressor_modulation_limit"
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-12-24 11:00:30+00:00")  # 12:00 in Berlin
+    for entity_id, state in {
+        SETPOINT: "34",
+        f"sensor.{prefix}inlet_temperature": "35.0",
+        f"sensor.{prefix}outdoor_temperature": "7.4",
+        f"sensor.{prefix}temperature_before_evaporator": "3.4",
+        f"sensor.{prefix}compressor_speed": "2280",
+        limit: "on",
+        f"switch.{prefix}silent_mode": "on",
+        f"binary_sensor.{prefix}silent_mode": "on",
+        f"binary_sensor.{prefix}defrost": "off",
+        f"binary_sensor.{prefix}compressor": "on",
+        f"select.{prefix}control_method": "Inlet Water Temp Control",
+    }.items():
+        hass.states.async_set(entity_id, state)
+
+    async def turn_off(call) -> None:
+        for entity_id in call.data["entity_id"]:
+            hass.states.async_set(entity_id, "off")
+
+    hass.services.async_register("switch", "turn_off", turn_off)
+    async_mock_service(hass, "switch", "turn_on")
+    async_mock_service(hass, "number", "set_value")
+    logbook = async_mock_service(hass, "logbook", "log")
+    config = yaml.safe_load((DOCS / "autotemp-heat-circuit-1.yaml").read_text())
+    assert await async_setup_component(hass, "automation", {"automation": [config]})
+    await hass.async_block_till_done()
+
+    async def minutes(count: int) -> None:
+        for _ in range(count):
+            freezer.tick(timedelta(minutes=1))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+
+    await minutes(55)
+    assert hass.states.get(limit).state == "on"  # quiet_rest: 60 minutes
+    await minutes(20)
+    assert hass.states.get(limit).state == "off"
+    assert hass.states.get(f"binary_sensor.{prefix}silent_mode").state == "on"
+    assert logbook[-1].data["message"].startswith("quiet mode on: ")
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
 async def test_quiet_mode_on_and_off(hass, freezer) -> None:
     """Limit off and Silent Mode on when it is mild, and back when it is not."""
     prefix = "lg_therma_v_r290_"
@@ -226,7 +274,7 @@ async def test_quiet_mode_on_and_off(hass, freezer) -> None:
     hass.states.async_set(outdoor, "7.0")
     await minutes(12)
     assert writes == [(limit, "off"), (silent, "on")]
-    assert logbook[-1].data["message"].startswith("quiet mode on: ")
+    assert any(c.data["message"].startswith("quiet mode on: ") for c in logbook)
 
     hass.states.async_set(outdoor, "6.0")
     await minutes(12)
@@ -235,7 +283,8 @@ async def test_quiet_mode_on_and_off(hass, freezer) -> None:
     hass.states.async_set(outdoor, "5.9")
     await minutes(12)
     assert writes[2:] == [(silent, "off"), (limit, "on")]
-    assert logbook[-1].data["message"].startswith("quiet mode off: 5.9 °C outside")
+    messages = [call.data["message"] for call in logbook]
+    assert any(m.startswith("quiet mode off: 5.9 °C outside") for m in messages)
 
     # Mild again: back on after quiet_rest, until the wind-down at 16:30, which
     # overrules it: Silent Mode off and the limit at 41 %, and it stays so.

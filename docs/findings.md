@@ -388,7 +388,7 @@ on this unit: the house meter here gives only real power.
 
 ## Silent Mode and the modulation limit
 
-12 kW unit, tried on 21 December 2026 and measured on 23 December, with the
+12 kW unit, tried on 21 December 2026 and measured on 23 and 24 December, with the
 *Compressor Modulation Limit* switch from 2.3.4.
 
 **With the modulation limit off (0), Silent Mode works, and what it brings is
@@ -443,13 +443,37 @@ The coil in Silent Mode that afternoon:
 | 6 °C | 0.5–0.9 °C | close |
 | 5–5.5 °C | down to −0.2 °C | ice possible |
 
-Replayed with the data of that day, quiet mode would have run from 13:32 to
+Replayed with the data of that day, quiet mode would have run from 13:25 to
 the wind-down at 17:30 (stop at 18:30); the 6 °C rule would have come at 17:43.
 Not tried on the unit yet.
 
-Not known yet: whether Silent Mode also slows the fan while a limit is set, or
-with a limit set after it was switched on (the stop automation does that when
-it writes 41 %), and how it does in the cold.
+### 24 December: a limit overrules Silent Mode
+
+*Silent Mode* had stayed on from the day before, with the limit at 41 % and
+from 11:12 at 55 %. At 13:37 the limit went off; nothing else changed:
+
+| | Limit 55 % + Silent Mode (13:30–13:37) | No limit + Silent Mode (13:38–13:42) |
+|---|---|---|
+| Speed | 2,280 rpm | 2,280–2,340 rpm |
+| Coil below the air (7.0–7.4 °C) | 3.2–4.0 K | 5.2–5.6 K |
+| Low pressure | 4.0 bar | 3.5–3.7 bar |
+
+So with a limit set, *Silent Mode* does nothing although the unit reports it as
+on; within a minute of the limit going off, the fan is slow. From 13:43 the
+compressor slowed down by itself (inlet 1.4 K above the setpoint) to 1,800 rpm,
+later about 2,000, with the coil at 1.0–2.3 °C and no defrost.
+
+The outdoor sensor jumped between 7.0 and 6.7 °C for 10–30 seconds at a time.
+Each jump restarts a waiting time: with 10 minutes, quiet mode would not have
+started by 14:12; with 3 minutes, at 13:40.
+
+AutoTemp therefore waits 3 minutes, starts quiet mode also when *Silent Mode*
+is already on and only the limit is in the way, and adds the 2 K to the ice
+threshold only without a limit.
+
+Not known yet: what happens when a limit is set while Silent Mode is already
+running (AutoTemp switches Silent Mode off with it), and how it does in the
+cold.
 
 **LG's Application Guide (September 2025)** defines holding 40024 as
 *Compressor Modulation*: 0 = not used, 40–100 = the new maximum compressor
