@@ -19,7 +19,8 @@
 # left at a stop melts by itself within an hour or two (the circulating water
 # warms the coil above 0 °C). So at wind_down_at a raised max compressor
 # modulation (60 % defrosts every ~50 minutes) goes back to
-# wind_down_modulation, and from late_from to stop_at ice on the coil stops the
+# wind_down_modulation (below wind_down_outdoor, 7 °C; warmer than that the coil
+# does not ice up), and from late_from to stop_at ice on the coil stops the
 # heat pump for the day instead of letting it defrost.
 #
 # Quiet mode (docs/automations.md, "Quiet mode"; docs/findings.md, "Silent Mode
@@ -56,7 +57,8 @@ description: >
   boost_step (up to boost_ceiling) until the compressor has been at or above
   low_rpm for boost_hold_sec (at most boost_wait_min), then back to the
   setpoint from before the boost. Re-checks every 5 minutes. End of the day:
-  at wind_down_at a max compressor modulation above wind_down_above goes back
+  from wind_down_at on, once it is below wind_down_outdoor (7 °C) outside, a
+  max compressor modulation above wind_down_above goes back
   to wind_down_modulation; from late_from until stop_at, ice on the coil (coil
   below late_ice_coil and the gap to the outdoor air above 5 K up to 2,000 rpm,
   rising to 7 K from 2,700 rpm, silent_extra_gap more while Silent Mode is on
@@ -70,7 +72,8 @@ description: >
   for 10 minutes, with the coil below quiet_off_coil (0.5 °C) for 5 minutes, or
   with the inlet quiet_off_gap (1 K) below the setpoint for 10 minutes; at the
   wind-down, which overrules quiet mode for the rest of the day (the limit is
-  then wind_down_modulation); and at the stop, however it comes (setpoint at
+  then wind_down_modulation; at wind_down_outdoor or warmer there is no
+  wind-down and quiet mode runs on until the stop); and at the stop, however it comes (setpoint at
   off_setpoint for 1 minute). After any change of Silent Mode it is left alone
   for quiet_rest (60) minutes before quiet mode starts (again). With Silent Mode
   already on (by hand) but a limit set, which overrules it, only the limit goes
@@ -103,6 +106,8 @@ trigger_variables:
   wind_down_at: '16:30'     # a raised modulation goes back down at this time
   wind_down_above: 45       # ... if it is above this (%)
   wind_down_modulation: 41  # ... to this (%), the day's setting
+  wind_down_outdoor: 7      # ... and only below this outdoor temperature (°C): from there on the coil stays
+                            # above 0 °C also in Silent Mode, so there is no ice to prevent
   late_from: '16:45'        # ice from here until stop_at stops for the day
   stop_at: '17:30'
   late_ice_coil: 0.5        # ice only with the coil below this (°C)
@@ -144,14 +149,19 @@ triggers:
          states(speed_entity) | float(9999) < low_rpm }}
     for:
       minutes: 55
-  # End of the day: once at wind_down_at (true from then until midnight)
+  # End of the day: from wind_down_at until the stop
   # 20 seconds late on purpose: the 5-minute check below runs at the same full
   # minute, and while it writes a setpoint this trigger would be dropped (mode:
-  # single), and with it the wind-down for the day
+  # single), and with it the wind-down for the day. Only below wind_down_outdoor,
+  # for 3 minutes, as the sensor jumps by 0.3 K for 10-50 seconds at a time;
+  # if it gets that cold only during the last hour, the wind-down comes then
   - trigger: template
     id: wind_down
-    value_template: "{{ now().strftime('%H:%M') >= wind_down_at }}"
+    value_template: >
+      {{ wind_down_at <= now().strftime('%H:%M') < stop_at
+         and states(outdoor_entity) | float(-99) < wind_down_outdoor }}
     for:
+      minutes: 3
       seconds: 20
   # Ice late in the day: the gap between the outdoor air and the coil is about
   # 3 K with a clean coil at 1,900 rpm and 4-5 K at 2,800 rpm, and grows as ice
@@ -196,7 +206,7 @@ triggers:
   # Quiet mode on: mild outside, the water there, and Silent Mode off for a
   # while; or Silent Mode on already (by hand) with a limit that has been on for
   # a while: the limit overrules it, so quiet mode is not running yet. Not after
-  # the wind-down, which ends it for the day
+  # wind_down_before / wind_down_at: it does not start in the last hour
   - trigger: template
     id: quiet_on
     value_template: >
@@ -293,8 +303,10 @@ actions:
   - choose:
       # 0a. Wind-down: a raised max compressor modulation back to the day's
       #     setting, so the last hour defrosts half as often (every ~2 h at
-      #     41 % instead of every ~50 min at 60 %). Once a day; set it up again
-      #     by hand afterwards and it stays.
+      #     41 % instead of every ~50 min at 60 %). Not when it is mild
+      #     (wind_down_outdoor): no ice then. Set it up again by hand
+      #     afterwards and it stays, unless it warms up to wind_down_outdoor and
+      #     gets colder again before the stop.
       #     With the limit off (quiet mode), 0c does it.
       - conditions:
           - condition: trigger
@@ -385,7 +397,7 @@ actions:
               was_silent: "{{ is_state(silent_entity, 'on') }}"
               coil: '{{ states(coil_entity) | float(0) }}'
               why: >-
-                {{ {'wind_down': 'wind-down before the stop at ' ~ stop_at,
+                {{ {'wind_down': outdoor ~ ' °C outside in the last hour before the stop at ' ~ stop_at,
                     'quiet_off_cold': outdoor ~ ' °C outside, below ' ~ quiet_off_outdoor ~ ' °C',
                     'quiet_off_coil_cold': 'coil at ' ~ coil ~ ' °C, close to freezing',
                     'quiet_off_heating': 'heating up again, inlet ' ~ inlet ~ ' °C',

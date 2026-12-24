@@ -286,17 +286,22 @@ async def test_quiet_mode_on_and_off(hass, freezer) -> None:
     messages = [call.data["message"] for call in logbook]
     assert any(m.startswith("quiet mode off: 5.9 °C outside") for m in messages)
 
-    # Mild again: back on after quiet_rest, until the wind-down at 16:30, which
-    # overrules it: Silent Mode off and the limit at 41 %, and it stays so.
+    # Mild again: back on after quiet_rest, until the wind-down, which overrules
+    # it once it is below 7 °C after 16:30: Silent Mode off and the limit at 41 %, and it stays so.
     hass.states.async_set(outdoor, "8.0")
     await minutes(80)
     assert writes[4:] == [(limit, "off"), (silent, "on")]
     freezer.move_to("2026-12-23 15:29:30+00:00")  # 16:29 in Berlin
-    await minutes(2)
+    await minutes(10)
+    assert len(writes) == 6  # still 8 °C: no ice to prevent, quiet mode runs on
+    hass.states.async_set(outdoor, "6.7")
+    await minutes(5)
     assert writes[6:] == [(silent, "off")]
     assert limits == [41]
-    assert "quiet mode off: wind-down" in " ".join(c.data["message"] for c in logbook)
-    await minutes(55)
+    assert "quiet mode off: 6.7 °C outside in the last hour" in " ".join(
+        c.data["message"] for c in logbook
+    )
+    await minutes(40)
     assert len(writes) == 7
 
 
