@@ -198,7 +198,15 @@ async def test_quiet_mode_on_and_off(hass, freezer) -> None:
 
     hass.services.async_register("switch", "turn_on", switch)
     hass.services.async_register("switch", "turn_off", switch)
-    async_mock_service(hass, "number", "set_value")
+    limits: list[float] = []
+
+    async def number(call) -> None:
+        # Like the integration: a limit written to the slider switches it on
+        if call.data["entity_id"] == [f"number.{prefix}max_compressor_modulation"]:
+            limits.append(call.data["value"])
+            hass.states.async_set(limit, "on")
+
+    hass.services.async_register("number", "set_value", number)
     logbook = async_mock_service(hass, "logbook", "log")
 
     async def minutes(count: int) -> None:
@@ -228,6 +236,19 @@ async def test_quiet_mode_on_and_off(hass, freezer) -> None:
     await minutes(12)
     assert writes[2:] == [(silent, "off"), (limit, "on")]
     assert logbook[-1].data["message"].startswith("quiet mode off: 5.9 °C outside")
+
+    # Mild again: back on after quiet_rest, until the wind-down at 16:30, which
+    # overrules it: Silent Mode off and the limit at 41 %, and it stays so.
+    hass.states.async_set(outdoor, "8.0")
+    await minutes(80)
+    assert writes[4:] == [(limit, "off"), (silent, "on")]
+    freezer.move_to("2026-12-23 15:29:30+00:00")  # 16:29 in Berlin
+    await minutes(2)
+    assert writes[6:] == [(silent, "off")]
+    assert limits == [41]
+    assert "quiet mode off: wind-down" in " ".join(c.data["message"] for c in logbook)
+    await minutes(55)
+    assert len(writes) == 7
 
 
 def _rendered(hass) -> str:
