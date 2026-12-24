@@ -260,7 +260,7 @@ about 50 minutes away anyway.
   about 3.0; with 90 minutes about 3.2, against 3.3–3.5 normally. Stopping
   instead and making that heat the next day costs nothing extra. On 5 December
   a defrost at 15:16 was followed by a stop at 15:47 (31 minutes).
-- **In AutoTemp:** a wind-down to 41 % at 16:30 (below 7 °C outside)
+- **In AutoTemp:** a wind-down to 41 % at 16:30 (below 6 °C outside)
   and a late ice stop from 16:45 build on this ([automations.md](automations.md#autotemp)).
 
 ## Heat goes negative during a defrost
@@ -433,8 +433,7 @@ L2, the one with the least household load, minus its base load).
 **When to use it:** on mild days when the noise matters. To save electricity, a
 lower water temperature does more. AutoTemp's
 [quiet mode](automations.md#quiet-mode) does it by itself: on at 7 °C outside or
-warmer once the water is there, off below 6 °C, with the coil below 0.5 °C, or
-below 7 °C in the last hour before the stop (the wind-down).
+warmer once the water is there, off below 6 °C or with the coil below 0.5 °C.
 The coil in Silent Mode that afternoon:
 
 | Outdoor | Coil, Silent Mode | |
@@ -444,8 +443,7 @@ The coil in Silent Mode that afternoon:
 | 5–5.5 °C | down to −0.2 °C | ice possible |
 
 Replayed with the data of that day, quiet mode would have run from 13:25 to
-the wind-down at 17:33 (stop at 18:30, 5.7 °C outside); the 6 °C rule would
-have come at 17:43. Not tried on the unit yet.
+the wind-down at 17:37 (stop at 18:30, 5.3 °C outside). Not tried on the unit yet.
 
 ### 24 December: a limit overrules Silent Mode
 

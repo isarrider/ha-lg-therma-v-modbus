@@ -19,7 +19,7 @@
 # left at a stop melts by itself within an hour or two (the circulating water
 # warms the coil above 0 °C). So at wind_down_at a raised max compressor
 # modulation (60 % defrosts every ~50 minutes) goes back to
-# wind_down_modulation (below wind_down_outdoor, 7 °C; warmer than that the coil
+# wind_down_modulation (below wind_down_outdoor, 6 °C; warmer than that the coil
 # does not ice up), and from late_from to stop_at ice on the coil stops the
 # heat pump for the day instead of letting it defrost.
 #
@@ -57,7 +57,7 @@ description: >
   boost_step (up to boost_ceiling) until the compressor has been at or above
   low_rpm for boost_hold_sec (at most boost_wait_min), then back to the
   setpoint from before the boost. Re-checks every 5 minutes. End of the day:
-  from wind_down_at on, once it is below wind_down_outdoor (7 °C) outside, a
+  from wind_down_at on, once it is below wind_down_outdoor (6 °C) outside, a
   max compressor modulation above wind_down_above goes back
   to wind_down_modulation; from late_from until stop_at, ice on the coil (coil
   below late_ice_coil and the gap to the outdoor air above 5 K up to 2,000 rpm,
@@ -106,8 +106,9 @@ trigger_variables:
   wind_down_at: '16:30'     # a raised modulation goes back down at this time
   wind_down_above: 45       # ... if it is above this (%)
   wind_down_modulation: 41  # ... to this (%), the day's setting
-  wind_down_outdoor: 7      # ... and only below this outdoor temperature (°C): from there on the coil stays
-                            # above 0 °C also in Silent Mode, so there is no ice to prevent
+  wind_down_outdoor: 6      # ... and only below this outdoor temperature (°C), the same as quiet_off_outdoor: from
+                            # there on the coil stays above 0 °C also in Silent Mode, and a little ice left at
+                            # the stop melts by itself at that temperature
   late_from: '16:45'        # ice from here until stop_at stops for the day
   stop_at: '17:30'
   late_ice_coil: 0.5        # ice only with the coil below this (°C)
