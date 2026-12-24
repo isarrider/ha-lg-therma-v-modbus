@@ -472,14 +472,26 @@ threshold only without a limit.
 **The rest of that day, no limit + Silent Mode, 13:38–18:30** (4 h 52 min, 6.7–7.4 °C
 outside, setpoint 42 °C):
 
-| | Until 13:36, limit 55 % | 14:50–15:40 | 16:40–18:29 |
+| | Limit 55 %, 13:10–13:35 | Quiet, 14:50–15:40 | Quiet, 17:30–18:29 |
 |---|---|---|---|
 | Speed | 2,280 rpm | 2,280 rpm | 1,860 rpm |
-| Inlet | 40.5 °C | 42.9 °C | 43.4 °C |
-| Electricity | 2.1 kW | 2.1 kW | 1.8 kW |
-| Heat | 8.3 kW | 7.5 kW | 6.5 kW |
-| COP | 3.9 | 3.5 | 3.6 |
+| Inlet | 42.3 °C | 43.1 °C | 43.4 °C |
+| Flow | 16.9 L/min | 15.0 L/min | 12.9 L/min |
+| Electricity (house meter) | 2.20 kW | 1.97 kW | 1.74 kW |
+| Heat (calculated) | 8.2 kW | 7.5 kW | 6.5 kW |
+| COP | 3.7 | 3.8 | 3.7 |
 
+- **Same speed, same COP** as on 23 December: about 10 % less electricity and
+  about 9 % less heat (part of that may be the lower flow, on which the heat
+  figure depends). When the limit went off at 13:37, the meter dropped by about
+  200 W on all three phases together at an unchanged 2,280 rpm.
+- **The power formula reads a little high in Silent Mode:** 0.94 × unit − 355 W
+  gave 2.12 kW at 2,280 rpm (real 1.97, 7 % too much) and 1.80 kW at 1,860 rpm
+  (real 1.74, 3 %). Without Silent Mode it was 1–4 % high that day, and exact
+  just before the limit went off. A COP from it is 0.1–0.25 too low in Silent
+  Mode.
+- **Over the whole day** 17.4 kWh of electricity for 69.2 kWh of heat, COP 4.0:
+  4.3 until 13:37 (cooler water: inlet 19 → 43 °C), 3.7 after.
 - **No ice, no defrost:** the coil was at 2.0 °C (median), never below 0.9 °C,
   about 5 K below the air.
 - **The compressor found its own speed:** from 16:40 it held 1,860 rpm with the
