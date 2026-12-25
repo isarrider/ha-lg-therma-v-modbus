@@ -499,9 +499,26 @@ outside, setpoint 42 °C):
 - **AutoTemp's 6 °C rule held:** in the last hour it was 6.7–7.0 °C, so the
   wind-down did not come and quiet mode ran until the stop. At 18:30 the stop
   set 20 °C and the 41 % limit, and a minute later AutoTemp switched Silent Mode
-  off: its first run on the unit. The start of quiet mode and its end by cold or
-  by the coil have not run on the unit yet (the limit was switched off by hand
-  that day).
+  off: its first run on the unit. The limit had been switched off by hand that
+  day; AutoTemp's own start came [a day later](#25-december-autotemp-starts-quiet-mode-by-itself).
+
+### 25 December: AutoTemp starts quiet mode by itself
+
+Setpoint 42 °C, limit 50 % (2,100 rpm), 6.7–8.7 °C outside while running:
+
+| Time | What happened |
+|---|---|
+| 12:58:00 | inlet reaches 42.9 °C, 0.9 K above the setpoint, 8.0 °C outside |
+| 13:01:26 | limit off, one second later Silent Mode on: 3 minutes 20 seconds, as set |
+| 13:02–13:07 | same speed (2,100–2,160 rpm), coil from 2.8 to 4.2–4.9 K below the air, low pressure 4.4 → 3.9 bar |
+| 13:08–13:20 | the unit slows down to 1,440 rpm and comes back up |
+| 14:45–17:45 | 1,680–1,920 rpm, inlet steady at 42.9–43.9 °C |
+| 17:46:42 | setpoint 20 °C (not by an AutoTemp rule) |
+| 17:47:42 | AutoTemp sets the limit to 41 % and switches Silent Mode off |
+
+- **No ice, no defrost:** the coil was never below 2.7 °C.
+- **Not run on the unit yet:** the end of quiet mode by cold (below 6 °C), by the
+  coil (below 0.5 °C) or by heating up again.
 
 Not known yet: what happens when a limit is set while Silent Mode is already
 running (AutoTemp switches Silent Mode off with it), and how it does in the
