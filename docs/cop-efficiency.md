@@ -27,6 +27,7 @@ at 1,400 rpm. The unit is the one in [findings.md](findings.md).
 - [Solar: how much more the heat pump could take](#solar-how-much-more-the-heat-pump-could-take)
 - [First day: max modulation 40–45 % without the morning ramp](#first-day-max-modulation-4045--without-the-morning-ramp)
 - [Test week: 24–29 November](#test-week-2429-november)
+- [What matters most, and which setpoint](#what-matters-most-and-which-setpoint)
 - [What is being tested now](#what-is-being-tested-now)
 - [How to repeat this on your own unit](#how-to-repeat-this-on-your-own-unit)
 - [Limits](#limits)
@@ -503,6 +504,38 @@ Median about +1 %, spread ±8 %: **the formula holds at 1,560–1,860 rpm.** �
 | 3.6 °C | 22 Nov (1,440–1,500 rpm) | 2 |
 | 1.3–2.4 °C | 24, 25 Nov | 1 (only the morning one) |
 | 0–1.1 °C | 26–29 Nov | 2–4 |
+
+## What matters most, and which setpoint
+
+Everything on this page and in the [findings](findings.md) put side by side:
+
+| What | Effect | |
+|---|---|---|
+| Speed 1,400 → 1,700 rpm at the same water temperature | COP about +0.4, about 11 % less electricity | 🟢 matters |
+| Water 1 K cooler | about 2–3 % less electricity | 🟢 matters, for every kelvin |
+| Speed 1,800 → 2,000 rpm and more | hardly any gain, mostly more heat | 🟡 |
+| Limit 55–60 % instead of 41 % | no clear gain; at about 0 °C twice as many defrosts per hour | 🟡 |
+| Silent Mode | [none, only quieter](findings.md#why-the-slower-fan-costs-no-efficiency) | ⚪ |
+| Defrosts | 0.3–1.1 kWh of heat each | 🟡 only in the cold |
+
+**Speed and water temperature work against each other.** Cooler water means the
+radiators take less heat, and the compressor slows down. Below about 1,700 rpm
+the gain from the cooler water is lost again. Measured without a limit (quiet
+mode), with a setpoint of 42 °C and the inlet steady at about 43.4 °C:
+
+| | Outside | Heat the house takes | Speed |
+|---|---|---|---|
+| 24 December, 16:40–18:29 | 6.8 °C | 6.5 kW | 1,860 rpm |
+| 25 December, 14:45–17:45 | 8.4 °C | 6.4 kW | 1,740 rpm (1,680–1,920) |
+
+The heat is about the same, because it depends on the water and the rooms; in
+milder air the compressor needs less speed for it. Estimated from that
+(radiators with an exponent of 1.3, rooms at 21 °C; not tested):
+
+| Outside | Setpoint 42 °C | Setpoint 40 °C (about 10 % less heat) |
+|---|---|---|
+| about 7 °C | 🟢 1,860 rpm | 🟢 about 1,700 rpm: worth a try if the rooms stay warm |
+| about 8 °C or more | 🟢 about 1,700 rpm: stay, and stop earlier when the house is warm | 🟡 about 1,550 rpm: the lower speed costs about what the cooler water saves |
 
 ## What is being tested now
 
