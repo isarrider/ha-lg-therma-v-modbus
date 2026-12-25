@@ -520,6 +520,58 @@ Setpoint 42 °C, limit 50 % (2,100 rpm), 6.7–8.7 °C outside while running:
 - **Not run on the unit yet:** the end of quiet mode by cold (below 6 °C), by the
   coil (below 0.5 °C) or by heating up again.
 
+### Why the slower fan costs no efficiency
+
+🟢 measured, 🟡 estimated from the measurements. The fan speed and the fan's own
+power are not readable over Modbus.
+
+Only the fan slows down; the compressor, which takes most of the electricity,
+keeps its speed. Two effects cancel each other out:
+
+| Effect of Silent Mode at the same compressor speed | | Result |
+|---|---|---|
+| The fan takes less power | 🟢 the meter dropped by about 200 W at 2,280 rpm (fan and compressor together) | less electricity |
+| The coil gets colder, less heat comes out of the air | 🟢 1.5–2 K colder, about 7–9 % less heat | less heat |
+| **COP** | 🟢 3.8 against 3.7 (house meter, 24 December) | **no measurable difference** |
+
+A fan's power rises roughly with the cube of its speed, its air flow only in
+proportion. The last part of the air flow is therefore the expensive and the
+loud one. The best speed is where one watt less at the fan costs one watt more
+at the compressor. The COP is flat around that point, so the normal speed and
+Silent Mode are probably both close to it.
+
+**Would a faster fan help?** Estimated for a compressor at about 2 kW, with the
+coil 3.6 K below the air:
+
+| | Fan 20 % faster | Fan 20 % slower |
+|---|---|---|
+| Fan power (cube) | 🟡 × 1.73 | 🟡 × 0.51 |
+| ... in watts, for a fan of about 150–280 W (from the 200 W step) | 🟡 +110 to +200 W | 🟡 −70 to −140 W |
+| Coil | 🟡 about 0.6 K warmer | 🟡 about 0.9 K colder |
+| Worth at the compressor (2–3 % per kelvin) | 🟡 about −25 to −35 W; −40 to −60 W even at a full 1 K | 🟡 about +35 to +55 W |
+| **Result** | 🔴 more electricity | 🟢 about the same or a little less |
+
+**The exception is ice.** A defrost costs 0.3–1.1 kWh of heat. 150 W more for
+the fan over two hours is 0.3 kWh of electricity, which otherwise makes about
+1.1 kWh of heat. So a faster fan only about breaks even, and only if it really
+prevents the defrost.
+
+**Slow fan always, except close to freezing?** For 6–9 °C outside and
+1,700–2,300 rpm that fits what was measured, and it is the rule of AutoTemp's
+quiet mode. Reasons why it need not hold everywhere (none measured here):
+
+- **Heat output:** about 7–9 % less at the same speed, which is missing on the
+  coldest days.
+- **High compressor speed:** above about 2,300 rpm more heat has to come out of
+  the air, so a slow fan pulls the coil down further.
+- **Winter:** with the coil about 5 K below the air, it reaches 0 °C at about
+  5 °C outside already.
+
+**What would help is Silent Mode together with a limit.** At 41 % the compressor
+runs slowly and needs less air. As a limit overrules Silent Mode, the choice
+while heating up is between a slow compressor and a slow fan; quiet mode can
+only start once the water is there.
+
 Not known yet: what happens when a limit is set while Silent Mode is already
 running (AutoTemp switches Silent Mode off with it), and how it does in the
 cold.
