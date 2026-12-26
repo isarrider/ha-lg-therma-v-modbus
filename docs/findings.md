@@ -656,6 +656,42 @@ no separate frost mode with more flow shows in the data; the pump runs at one
 speed. During the fan runs of 13/14 November it did not change either (11.68
 and 11.73 L/min against 11.68 L/min the hour before).
 
+### Error 14: too little flow in a warm house
+
+On 26 December 2026 (10 °C outside, warm house, most thermostats closed) the
+pump stopped by itself, 27 minutes after the evening stop:
+
+| Time | What happened |
+|---|---|
+| 16:37:56 | stop, setpoint 20 °C; the flow falls from 12.2 to 10.0–10.3 L/min |
+| 17:05:46 | flow **9.7 L/min** |
+| 17:05:56 | **error 14** |
+| 17:06:16 | flow 0, pump off; *Operation State (ODU)* is *Standby/Off* |
+| 18:05:26 | the pump starts by itself, 5.0 L/min; 20 seconds later 10.8 L/min |
+| 18:06:06 | error code back to 0 |
+
+- **The limit is a little below 10 L/min.** Short dips to 9.7–9.8 L/min also
+  came on the evenings of 24, 25 and 26 December without an error, so one low
+  reading is not enough.
+- **It clears itself after 60 minutes**, as on earlier occasions on this unit,
+  and tries again. Until then the heat pump does not heat: an error shortly
+  before the morning start delays it.
+- **What helps:** more flow, i.e. radiators that stay open. In a house this warm
+  a few open ones may not be enough.
+
+### The pump takes about 12 W
+
+The same evening gave its power on the house meter (phase L3, one value per
+second, compressor off):
+
+| | L3 before | L3 after | Difference |
+|---|---|---|---|
+| Pump stops, 17:06:03 | 143–144 W | 131–132 W | **−12 W** |
+| Pump starts, 18:05:32 | 118.6 W | 131.0 W | **+12.4 W** |
+
+That is about 0.3 kWh per day when it runs around the clock. The unit's own
+*Electrical Power* hardly shows it (47 → 45 W).
+
 **Wish:** while the compressor is off, the pump could run slower than about
 10 L/min: at thermo off it only has to keep the water moving, not carry heat,
 and a slower pump would use less electricity. The pump speed can be set lower
