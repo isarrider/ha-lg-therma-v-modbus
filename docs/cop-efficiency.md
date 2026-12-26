@@ -132,6 +132,8 @@ With the compressor off at night, the unit reports a steady **49 W** (pump, cont
 
 So the heat pump really draws **about 13 W** at night with the pump running, about a quarter of the 49 W it reports. The preheating pulses at night are a different load (current through the compressor windings, about 280 W by the unit, about 180 W by the meter, evenly on all three phases) and come out at about 0.62 × the unit's figure.
 
+**The pump alone takes about 12 W** ([measured](findings.md#the-pump-takes-about-12-w) on 26 December 2026, when error 14 stopped it for an hour: −12 W and +12.4 W on L3). The night comparison shows only +4.0 W on L3, so another load on L3 was probably about 8 W lower in November than in October. On L2 the meter rose by 6.6 W in the seconds in which the error cleared, close to the +7.8 W of the night comparison: probably the unit's electronics. The real standby is therefore **more likely 19–20 W than 13 W**. For the energy per day that is about 0.1 kWh, so the factors below stay.
+
 ### Energy per day
 
 Running 0.94 × unit − 355 W, idle about 13 W, preheating 0.62 × unit: over whole days the **real energy is 0.71 × the unit's** (every day between 0.68 and 0.73, 3–22 November). The idle part is only about 5 % of the unit's energy, so the standby changes the factor by about 0.01 (0.72 before). **All real COPs on this page use this calibration**; against the house-total fit (0.93 × unit − 340 W) the running figures move by at most 0.03, the whole days by about +0.09 because of the lower standby.
