@@ -520,6 +520,53 @@ Setpoint 42 °C, limit 50 % (2,100 rpm), 6.7–8.7 °C outside while running:
 - **Not run on the unit yet:** the end of quiet mode by cold (below 6 °C), by the
   coil (below 0.5 °C) or by heating up again.
 
+### 28 and 29 December: starting 1 K below the setpoint
+
+A test whether quiet mode can start earlier: at an inlet of 41 °C (setpoint
+42 °C) instead of 42.8 °C.
+
+| | 28 December | 29 December |
+|---|---|---|
+| Outside | 9.4–10.0 °C | 8.7–9.0 °C |
+| Limit before | 50 %, 2,100 rpm | 48 %, 1,980 rpm |
+| Start | 13:04, about 40 minutes earlier than at 42.8 °C | 12:58 |
+| Highest speed without the limit | 2,340 rpm | **2,460 rpm** |
+| Lowest coil temperature | 2.7 °C | **−0.2 °C** |
+| Ended by | (data end at 15:37, still on) | **the coil rule at 13:50** |
+
+- **The compressor speeds up, slowly.** It climbed in steps of 60 rpm for about
+  40 minutes, also with the inlet already at the setpoint.
+- **The coil rule worked, its first time on the unit.** At 13:42–13:46 the coil
+  fell from 2.7 to −0.2 °C at 2,460 rpm (8.6 K below the air). At 13:50 AutoTemp
+  switched Silent Mode off and the limit on; four minutes later the coil was at
+  2.7 °C again. No defrost.
+- **Started above the setpoint, it stayed calm:** the second start that day, at
+  14:54 with the inlet at 43.4 °C, ran at 1,680–1,860 rpm until the stop, with
+  the coil at 2.0 °C or warmer.
+
+AutoTemp therefore starts quiet mode only with the inlet at the setpoint, and
+only from 8 °C outside.
+
+### Limit or Silent Mode: which is easier on the unit
+
+At the same 2,280 rpm on 24 December (limit 13:15–13:36, Silent Mode without a
+limit 14:50–15:40, inlet 42.4 and 43.1 °C):
+
+| | Limit, normal fan | Silent Mode, no limit |
+|---|---|---|
+| Low / high pressure | 4.05 / 16.1 bar | 3.58 / 16.3 bar |
+| High ÷ low pressure as reported | **4.0** | **4.6** |
+| Hot gas | 62.6 °C | 63.1 °C |
+| Speed | constant | changes by itself (1,440–2,460 rpm on 24–29 December) |
+| Coil below the air | about 3.5 K | about 5 K, at worst 8.6 K |
+
+The limit is slightly easier on the compressor: less pressure to work against,
+a steady speed, further from ice. The difference is small and nowhere near the
+unit's limits. 🟡 This is general compressor knowledge applied to one day's
+values, not a long-term test. What counts more for the lifetime: few starts (one
+a day here), no long running below about 1,500 rpm, few defrosts and water that
+is not too hot.
+
 ### Why the slower fan costs no efficiency
 
 🟢 measured, 🟡 estimated from the measurements. The fan speed and the fan's own

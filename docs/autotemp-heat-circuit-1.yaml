@@ -56,7 +56,11 @@ description: >
   minutes below low_rpm, set the setpoint to the inlet temperature +
   boost_step (up to boost_ceiling) until the compressor has been at or above
   low_rpm for boost_hold_sec (at most boost_wait_min), then back to the
-  setpoint from before the boost. Re-checks every 5 minutes. End of the day:
+  setpoint from before the boost. Not too slow: below slow_rpm (1,650) for 20
+  minutes with the inlet at the setpoint or above (the house takes little), raise
+  it by step, up to ceiling, and again every 25 minutes while it stays that
+  slow; it comes down again only from slow_lower_rpm (1,750) up, or once the
+  inlet is below the setpoint. Re-checks every 5 minutes. End of the day:
   from wind_down_at on, once it is below wind_down_outdoor (6 °C) outside, a
   max compressor modulation above wind_down_above goes back
   to wind_down_modulation; from late_from until stop_at, ice on the coil (coil
@@ -66,9 +70,9 @@ description: >
   for 2 minutes) stops for today (setpoint to
   off_setpoint) instead of a defrost, at late_ice_min_outdoor or warmer; both
   also act after 17:00. Quiet
-  mode: at quiet_on_outdoor (7 °C) or warmer with the inlet quiet_on_gap (0.8 K)
-  above the setpoint for 3 minutes, the modulation limit goes off and Silent
-  Mode on. Back again (Silent Mode off, limit on) below quiet_off_outdoor (6 °C)
+  mode: at quiet_on_outdoor (8 °C) or warmer with the inlet at the
+  setpoint (quiet_on_gap, 0 K) for 3 minutes, the modulation limit goes off and
+  Silent Mode on. Back again (Silent Mode off, limit on) below quiet_off_outdoor (7 °C)
   for 10 minutes, with the coil below quiet_off_coil (0.5 °C) for 5 minutes, or
   with the inlet quiet_off_gap (1 K) below the setpoint for 10 minutes; at the
   wind-down, which overrules quiet mode for the rest of the day (the limit is
@@ -101,12 +105,16 @@ trigger_variables:
                      # thermo off (setpoint + 4 with a ±4 °C hysteresis)
   down_gap: 1        # check the way down at once when inlet <= setpoint - down_gap for 5 minutes (else every 5 minutes)
   low_rpm: 1500      # oil boost after 55 minutes below this compressor speed
+  # Not too slow: below about 1,700 rpm the unit loses efficiency (at 1,400 rpm
+  # about 11 % more electricity, docs/cop-efficiency.md) and less oil circulates.
+  # 1,650 and not 1,700, as a 41 % limit itself is 1,680 rpm when it is mild
+  slow_rpm: 1650     # raise the setpoint after 20 minutes below this speed with the inlet at the setpoint
   off_setpoint: 20   # setpoint at or below this = off, AutoTemp does nothing
   # End of the day (times as HH:MM; stop_at is the time of the stop automation)
   wind_down_at: '16:30'     # a raised modulation goes back down at this time
   wind_down_above: 45       # ... if it is above this (%)
   wind_down_modulation: 41  # ... to this (%), the day's setting
-  wind_down_outdoor: 6      # ... and only below this outdoor temperature (°C), the same as quiet_off_outdoor: from
+  wind_down_outdoor: 6      # ... and only below this outdoor temperature (°C): from
                             # there on the coil stays above 0 °C also in Silent Mode, and a little ice left at
                             # the stop melts by itself at that temperature
   late_from: '16:45'        # ice from here until stop_at stops for the day
@@ -115,13 +123,14 @@ trigger_variables:
   silent_extra_gap: 2       # K added to the ice threshold while Silent Mode is on and no limit set: the slower
                             # fan alone puts a clean coil 1.5-2 K further below the air
   late_ice_min_outdoor: -3  # below this the coil may not melt after the stop: no late ice stop
-  # Quiet mode: limit off and Silent Mode on. On and off are 1 K apart outside,
-  # and 1.8 K in the water, so it does not switch back and forth
+  # Quiet mode: limit off and Silent Mode on. On and off are 1 K apart outside
+  # and in the water, so it does not switch back and forth
   quiet: true               # false = never switch quiet mode on
-  quiet_on_outdoor: 7       # on at this outdoor temperature (°C) or warmer ...
-  quiet_on_gap: 0.8         # ... and the inlet this far (K) above the setpoint: only there does the
-                            # compressor slow down by itself; before, it would speed up without the limit
-  quiet_off_outdoor: 6      # off below this (°C): the coil is then at 0.5-0.9 °C in Silent Mode
+  quiet_on_outdoor: 8       # on at this outdoor temperature (°C) or warmer ...
+  quiet_on_gap: 0           # ... and the inlet this far (K) above the setpoint (0 = at it). Any earlier the compressor
+                            # speeds up without the limit: with -1 it reached 2,460 rpm on 29.12.2026 and pulled
+                            # the coil to -0.2 °C at 8.7 °C outside (quiet_off_coil then ended quiet mode)
+  quiet_off_outdoor: 7      # off below this (°C); at 6 °C the coil is at 0.5-0.9 °C in Silent Mode
   quiet_off_coil: 0.5       # off with the coil below this (°C), whatever the outdoor temperature
   quiet_off_gap: 1          # off with the inlet this far (K) below the setpoint: heating up again
   quiet_rest: 60            # minutes Silent Mode must have been unchanged before quiet mode starts,
@@ -142,6 +151,23 @@ triggers:
       - down_gap }}
     for:
       minutes: 5
+  # Too slow with the water already there: the house takes less heat than about
+  # 1,700 rpm deliver at this water temperature. With the inlet below the
+  # setpoint the limit holds the speed down, and a higher setpoint would not
+  # help. False for 5 minutes after every setpoint change, so it fires again (20
+  # minutes later) when one step was not enough. 20 seconds off the full minute,
+  # as for wind_down
+  - trigger: template
+    id: too_slow
+    value_template: >
+      {% set sp = states(setpoint_entity) | float(999) %}
+      {% set rpm = states(speed_entity) | float(0) %}
+      {{ 0 < rpm < slow_rpm and sp > off_setpoint
+         and states(inlet_entity) | float(0) >= sp
+         and now() - states[setpoint_entity].last_changed >= timedelta(minutes=5) }}
+    for:
+      minutes: 20
+      seconds: 20
   # Oil boost: compressor running below low_rpm without a break for 55 minutes
   - trigger: template
     id: oil_boost
@@ -611,6 +637,31 @@ actions:
               entity_id: '{{ setpoint_entity }}'
               message: >-
                 raised to {{ raised }} °C: inlet {{ inlet }} °C, {{ (inlet - setpoint) | round(1) }} K above, close to thermo off
+      # 3b. Not too slow: one step up, so the compressor has more to do. Costs
+      #     2-3 % for 1 K warmer water, brings about 12 % from 1,500 to
+      #     1,700 rpm. At the ceiling nothing more happens.
+      - conditions:
+          - condition: trigger
+            id: too_slow
+          - condition: state
+            entity_id: select.lg_therma_v_r290_control_method
+            state: Inlet Water Temp Control
+          - condition: template
+            value_template: '{{ setpoint < ceiling }}'
+        sequence:
+          - variables:
+              raised: '{{ [ setpoint + step, ceiling ] | min | int }}'
+          - action: number.set_value
+            target:
+              entity_id: '{{ setpoint_entity }}'
+            data:
+              value: '{{ raised }}'
+          - action: logbook.log
+            data:
+              name: AutoTemp
+              entity_id: '{{ setpoint_entity }}'
+              message: >-
+                raised to {{ raised }} °C: only {{ states(speed_entity) }} rpm for 20 minutes (inlet {{ inlet }} °C)
       # 4. Up to the target when it rose because it got colder outside (the
       #    way down is 5.). The max compressor modulation caps the speed.
       - conditions:
@@ -644,7 +695,9 @@ actions:
       #    least 1 K to where the thermo off guard raises again (inlet below
       #    lowered + emergency_gap - 1), so the two do not take turns: after a
       #    raise the inlet is about 2 K above the setpoint, and it comes down
-      #    only once the inlet has followed.
+      #    only once the inlet has followed. Not while the compressor is slow
+      #    with the water there: a lower setpoint would make it slower still,
+      #    and 3b would raise it again.
       - conditions:
           - condition: state
             entity_id: select.lg_therma_v_r290_control_method
@@ -657,7 +710,8 @@ actions:
           - condition: template
             value_template: >-
               {% set lowered = [ setpoint - step, target ] | max %}
-              {{ setpoint > target and inlet < lowered + emergency_gap - 1 }}
+              {{ setpoint > target and inlet < lowered + emergency_gap - 1
+                 and (inlet < setpoint or states(speed_entity) | float(0) >= slow_lower_rpm) }}
         sequence:
           - variables:
               lowered: '{{ [ setpoint - step, target ] | max | int }}'
@@ -677,6 +731,7 @@ max_exceeded: silent
 variables:
   step: 1                # °C per step
   ceiling: 43            # highest setpoint, except during the oil boost; keep it a few °C above target_cold, or the thermo off guard cannot raise on cold days
+  slow_lower_rpm: 1750   # above the target: lower the setpoint again only from this speed up (see slow_rpm)
   # Oil boost
   boost_step: 3          # the boost sets the setpoint to inlet + boost_step
   boost_ceiling: 45      # boost limit, independent of ceiling
