@@ -517,7 +517,7 @@ Everything on this page and in the [findings](findings.md) put side by side:
 | Water 1 K cooler | about 2–3 % less electricity | 🟢 matters, for every kelvin |
 | Speed 1,800 → 2,000 rpm and more | hardly any gain, mostly more heat | 🟡 |
 | Limit 55–60 % instead of 41 % | no clear gain; at about 0 °C twice as many defrosts per hour | 🟡 |
-| Silent Mode | [none, only quieter](findings.md#why-the-slower-fan-costs-no-efficiency) | ⚪ |
+| Silent Mode | [none measurable, only quieter](findings.md#why-the-slower-fan-costs-no-efficiency); [2–4 % possible by simulation](findings.md#how-the-cop-changes-with-the-fan-speed-simulation) | ⚪ |
 | Defrosts | 0.3–1.1 kWh of heat each | 🟡 only in the cold |
 
 **Speed and water temperature work against each other.** Cooler water means the
