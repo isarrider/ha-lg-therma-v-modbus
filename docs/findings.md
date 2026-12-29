@@ -585,7 +585,8 @@ A fan's power rises roughly with the cube of its speed, its air flow only in
 proportion. The last part of the air flow is therefore the expensive and the
 loud one. The best speed is where one watt less at the fan costs one watt more
 at the compressor. The COP is flat around that point, so the normal speed and
-Silent Mode are probably both close to it.
+Silent Mode are probably both close to it
+([simulation](#how-the-cop-changes-with-the-fan-speed-simulation)).
 
 **Would a faster fan help?** Estimated for a compressor at about 2 kW, with the
 coil 3.6 K below the air:
@@ -618,6 +619,45 @@ quiet mode. Reasons why it need not hold everywhere (none measured here):
 runs slowly and needs less air. As a limit overrules Silent Mode, the choice
 while heating up is between a slow compressor and a slow fan; quiet mode can
 only start once the water is there.
+
+### How the COP changes with the fan speed (simulation)
+
+🟡 A simple model fitted to the house meter values of 24 December, not a
+measurement: 2,280 rpm, about 7 °C outside, water at about 42 °C, no ice.
+
+| Fan speed | Coil below the air | Fan | Total electricity | Heat | COP | Against normal |
+|---|---|---|---|---|---|---|
+| +20 % | 3.1 K | 518 W | 2,423 W | 8.4 kW | 3.46 | 🔴 −7 % |
+| +10 % | 3.3 K | 399 W | 2,302 W | 8.3 kW | 3.61 | 🔴 −3 % |
+| **normal** | 3.6 K | 300 W | 2,200 W | 8.2 kW | 3.73 | |
+| −10 % | 3.9 K | 219 W | 2,116 W | 8.1 kW | 3.82 | 🟢 +2 % |
+| **−20 %** | 4.3 K | 154 W | 2,047 W | 7.9 kW | 3.87 | 🟢 **+4 %** |
+| **−30 %** | 4.8 K | 103 W | 1,992 W | 7.7 kW | 3.88 | 🟢 **+4 %** |
+| −40 % | 5.4 K | 65 W | 1,948 W | 7.5 kW | 3.84 | 🟡 +3 % |
+| −50 % | 6.3 K | 38 W | 1,912 W | 7.1 kW | 3.73 | 🟡 0 % |
+| −60 % | 7.5 K | 19 W | 1,882 W | 6.6 kW | 3.53 | 🔴 −5 % |
+
+![Simulated COP by fan speed in 1 % steps: with a 300 W fan the best point is 27 % slower at COP 3.88, normal speed 3.73, Silent Mode about 3.87](images/cop-fan-speed.svg)
+
+- **The best point is about 20–30 % slower** (27 % in 1 % steps; from 18 to 35 %
+  slower the COP stays within 0.5 % of it). Further down there is hardly any
+  fan power left to save, while the coil keeps getting colder.
+- **Silent Mode is close to it:** the coil temperature (5.0 instead of 3.6 K
+  below the air) fits a fan about 34 % slower. A finer fan control would gain
+  almost nothing over it.
+- **Silent Mode may thus be slightly more efficient, not only equal.** 3.8
+  against 3.7 on the meter fits that but does not prove it: the heat figure
+  moves in steps of about 7 %.
+
+**The model:** fan power ∝ speed³; coil below the air ∝ speed^−0.8, from 3.6 K;
+compressor power −0.5 % and heat −4.9 % per kelvin of colder coil. Start: 2,200 W
+and 8.2 kW. The −4.9 % is fitted so that the COP at −34 % is 3.87 (measured 3.81
+with 0.7 K warmer water); the exponent and the −0.5 % are assumed.
+
+**The fan's own power is the uncertain part.** 300 W fits the drop from 2.20 to
+1.97 kW best. With 150 W the gain is about the same (up to 4 %), but the best
+point moves to about 40 % slower. Near 0 °C the table does not apply: a colder
+coil means more ice, and the defrosts would take the gain.
 
 Not known yet: what happens when a limit is set while Silent Mode is already
 running (AutoTemp switches Silent Mode off with it), and how it does in the
