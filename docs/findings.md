@@ -637,7 +637,10 @@ measurement: 2,280 rpm, about 7 °C outside, water at about 42 °C, no ice.
 | −50 % | 6.3 K | 38 W | 1,912 W | 7.1 kW | 3.73 | 🟡 0 % |
 | −60 % | 7.5 K | 19 W | 1,882 W | 6.6 kW | 3.53 | 🔴 −5 % |
 
-- **The best point is about 20–30 % slower.** Further down there is hardly any
+![Simulated COP by fan speed in 1 % steps: with a 300 W fan the best point is 27 % slower at COP 3.88, normal speed 3.73, Silent Mode about 3.87](images/cop-fan-speed.svg)
+
+- **The best point is about 20–30 % slower** (27 % in 1 % steps; from 18 to 35 %
+  slower the COP stays within 0.5 % of it). Further down there is hardly any
   fan power left to save, while the coil keeps getting colder.
 - **Silent Mode is close to it:** the coil temperature (5.0 instead of 3.6 K
   below the air) fits a fan about 34 % slower. A finer fan control would gain
